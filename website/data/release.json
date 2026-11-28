@@ -1,5 +1,5 @@
 {
-  "revision": "2026.11.08.1",
+  "revision": "2026.11.28",
   "sources": [
     "aiueo",
     "bunpou",
@@ -12,16 +12,17 @@
     "imabi",
     "kurabete",
     "nihongo_net",
+    "nihongo_no_mori",
     "nihongo_no_sensei",
     "ninjal_bunkei",
     "yokubi"
   ],
-  "entries": 7882,
+  "entries": 7973,
   "japaneseLookupRecords": {
     "aiueo": 761,
     "bunpou": 534,
     "bunpro": 964,
-    "dojg": 534,
+    "dojg": 750,
     "donna_toki": 660,
     "edewakaru": 1331,
     "hjgp": 924,
@@ -29,6 +30,7 @@
     "imabi": 495,
     "kurabete": 363,
     "nihongo_net": 505,
+    "nihongo_no_mori": 375,
     "nihongo_no_sensei": 733,
     "ninjal_bunkei": 800,
     "yokubi": 132
@@ -51,23 +53,23 @@
   },
   "assets": {
     "bees-ultimate-grammar-dictionary.zip": {
-      "sha256": "539069856e2a0d840031cf36db2daca61bc327a9e96b5249efd932cf85935f9e",
-      "byteCount": 31954506
+      "sha256": "23977d9442b8083b69b07178dd8fd065e5c9fcdf53dd0bb572cb60460b1b2137",
+      "byteCount": 33177581
     },
     "bees-ultimate-grammar-dictionary-en.zip": {
-      "sha256": "414d863db18ab3f465ec696df95a1b039e13aa7cb53f39ad968d27c8ec133cb0",
-      "byteCount": 33052042
+      "sha256": "2b773aef19aab1a81c844d4363eae8b3649655aeb2b6cfbebf813150274fa884",
+      "byteCount": 34328922
     },
     "index.json": {
-      "sha256": "f4756c385b08f223c6107b2b4c4519e9857241713463c65073a2e62f87380528",
-      "byteCount": 1178
+      "sha256": "6e6d3c99d98212d92af3b645851e67c7b7a53ff32aace2a56ec4a9edbd0fe918",
+      "byteCount": 1226
     },
     "index.en.json": {
-      "sha256": "2cd7bd6aafe89116b263e815dfd6a13f336bdfbb6e3243555d1b40403ff5e168",
-      "byteCount": 1257
+      "sha256": "e5783d1171988e77ccb0101621d5ba092dcc5fbc2adeccc7c021c4561c34b008",
+      "byteCount": 1347
     },
     "SHA256SUMS": {
-      "sha256": "0dbc5b95aacae84042606eedd975cb589955ae13aef05aae5a3df2668e06d09a",
+      "sha256": "54e5a4368eb5d67365f08c30c8e0a691611f9bd74ce82533128317ef8da33944",
       "byteCount": 209
     }
   }

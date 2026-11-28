@@ -1020,6 +1020,81 @@
       "meaning": "can't avoid; can't help; must",
       "structure": "Vない＋わけにはいかない",
       "basis": "Synthetic affirmative lemma the producer bank used for deinflection; the record's own structure and meaning are the negative construction."
+    },
+    {
+      "source": "dojg",
+      "rowUid": "dojg:628",
+      "sourceId": "506",
+      "forms": [
+        "関係節",
+        "連体修飾節"
+      ],
+      "sourceExpression": "Relative Clause",
+      "meaning": null,
+      "structure": "(i) { Vplain / Adj(i)plain } + N\n{ 話す / 話した } 人 | a person who { will talk / talks / talked }\n{ 高い / 高かった } 本 | a book that is/was expensive\n(ii) Adj(na) { な / だった } N\n静か { な / だった } 家 | a house that is/was quiet\n(iii) N { の / だった } N\n（趣味が）ゴルフ { の / だった } 人 | a person whose (hobby) is/was golf",
+      "basis": "Japanese topic label for an English-titled DOJG v2 entry that names no Japanese form (reviewed 2026-11-28); not an equivalence with any literal pattern."
+    },
+    {
+      "source": "dojg",
+      "rowUid": "dojg:697",
+      "sourceId": "306",
+      "forms": [
+        "関係節",
+        "連体修飾節"
+      ],
+      "sourceExpression": "Relative Clause",
+      "meaning": null,
+      "structure": null,
+      "basis": "Japanese topic label for an English-titled DOJG v2 entry that names no Japanese form (reviewed 2026-11-28); not an equivalence with any literal pattern."
+    },
+    {
+      "source": "dojg",
+      "rowUid": "dojg:675",
+      "sourceId": "402",
+      "forms": [
+        "命令形"
+      ],
+      "sourceExpression": "Imperative",
+      "meaning": "(Don’t) V; No -ing; (not) to V",
+      "structure": "(A(i)) Affirmative: Gr. 1 Verbs: Vcond\n書け | Write!\n(A(ii)) Affirmative: Gr. 2 Verbs: Vstem {ろ [Spoken] / よ [Written]}\n答えろ | Answer!\n答えよ | Answer.\n(A(iii)) Affirmative: Irr. Verbs\n来い | Come!\nしろ [Spoken] | Do!\nせよ [Written] | Do.\n(B) Negative: Vinf・nonpast な\n話すな | Don’t talk!\n食べるな | Don’t eat!",
+      "basis": "Japanese topic label for an English-titled DOJG v2 entry that names no Japanese form (reviewed 2026-11-28); not an equivalence with any literal pattern."
+    },
+    {
+      "source": "dojg",
+      "rowUid": "dojg:698",
+      "sourceId": "305",
+      "forms": [
+        "反語"
+      ],
+      "sourceExpression": "Rhetorical Question",
+      "meaning": null,
+      "structure": null,
+      "basis": "Japanese topic label for an English-titled DOJG v2 entry that names no Japanese form (reviewed 2026-11-28); not an equivalence with any literal pattern."
+    },
+    {
+      "source": "dojg",
+      "rowUid": "dojg:710",
+      "sourceId": "244",
+      "forms": [
+        "連用中止法",
+        "連用形"
+      ],
+      "sourceExpression": "Vmasu",
+      "meaning": "and; -ing",
+      "structure": null,
+      "basis": "Japanese topic label for an English-titled DOJG v2 entry that names no Japanese form (reviewed 2026-11-28); not an equivalence with any literal pattern."
+    },
+    {
+      "source": "dojg",
+      "rowUid": "dojg:711",
+      "sourceId": "243",
+      "forms": [
+        "連用形名詞"
+      ],
+      "sourceExpression": "Vmasu as a Noun",
+      "meaning": null,
+      "structure": null,
+      "basis": "Japanese topic label for an English-titled DOJG v2 entry that names no Japanese form (reviewed 2026-11-28); not an equivalence with any literal pattern."
     }
   ]
 }

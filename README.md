@@ -2,7 +2,7 @@
 
 [![Discord](https://img.shields.io/discord/754001738184392704?logo=discord&label=Discord)](https://discord.skerritt.blog)
 
-14 Grammar Dictionaries in one
+15 Grammar Dictionaries in one
 <img width="849" height="361" alt="image" src="https://github.com/user-attachments/assets/06c86e75-4dd3-4a0d-8862-b3007b0c61ae" />
 
 
@@ -19,7 +19,7 @@ examples. Search by grammar, reading or meaning, and filter by JLPT level or sou
 絵でわかる日本語's explanations show their original illustrations, on the website and
 in the dictionary popup.
 
-Japanese popup lookup covers **all 9,668 source records** across the 14 sources.
+Japanese popup lookup covers **all 10,259 source records** across the 15 sources.
 Grammar notation such as `Nらしい` is indexed under its Japanese text (`らしい`),
 with kana aliases and conjugation support for known endings. Reference articles
 use Japanese topic names. See [lookup coverage and examples](docs/lookup-coverage.md).
@@ -38,7 +38,7 @@ Every grammar point shows a compact card with progressive disclosure — click t
 
 | Source | Name | Language | Description |
 |--------|------|----------|-------------|
-| DoJG | 日本語文法辞典(全集) | EN | Dictionary of Japanese Grammar (Basic/Intermediate/Advanced) |
+| DoJG | 日本語文法辞典 (DOJG v2) | EN | Dictionary of Japanese Grammar (Basic 2nd ed./Intermediate/Advanced) |
 | HJGP | 日本語文型辞典 | JA | A Handbook of Japanese Grammar Patterns — monolingual |
 | HJGP EN | 日本語文型辞典 英語版 | EN | A Handbook of Japanese Grammar Patterns — English edition |
 | NINJAL | 日本語文型データベース | JA | National Institute for Japanese Language and Linguistics grammar pattern database |
@@ -56,7 +56,7 @@ Every grammar point shows a compact card with progressive disclosure — click t
 
 ### What makes this different from installing them separately?
 
-- **Single lookup**: one dictionary, one card per grammar point — not 14 separate popups
+- **Single lookup**: one dictionary, one card per grammar point — not 15 separate popups
 - **Merged entries**: when multiple sources describe the same grammar point, their contributions are merged into one card with per-source attribution
 - **Deduplication**: the keymap stage aligns entries across sources so you don't see the same point repeated
 - **Progressive disclosure**: compact by default, expand any source's details on demand
@@ -70,7 +70,7 @@ pip install .
 make
 ```
 
-The default build recreates **both full 14-source editions** from the committed
+The default build recreates **both full 15-source editions** from the committed
 corpus and English translation cache, checks their pinned asset digests, and
 verifies every dictionary-to-article link. It needs no source downloads, Anki
 exports, scraper access or model credentials. The ZIPs, update indexes and
@@ -100,11 +100,12 @@ make acquire   # download the locked sources that are not committed, and verify 
 make all       # extract, align, merge, build and validate
 ```
 
-`make acquire` fetches DoJG, Donna Toki, 毎日のんびり日本語教師 and 絵でわかる日本語
+`make acquire` fetches DoJG v1.01, Donna Toki, 毎日のんびり日本語教師 and 絵でわかる日本語
 from their pinned upstream files, HJGP from its GitHub release, Yokubi from its
 pinned commit, and 絵でわかる日本語's illustrated edition from Google Drive. Every
 other input is committed: IMABI's pages, NINJAL's CC BY 4.0 database,
-くらべてわかる's archive, HJGP EN, the scraped 日本語NET banks, and the extracted
+くらべてわかる's archive, the DOJG v2 archive, 日本語の森's transcription handoff,
+HJGP EN, the scraped 日本語NET banks, and the extracted
 records of the three Anki decks (AIUEO, Bunpro, 文法), whose packages are no
 longer available. See [SOURCES.md](SOURCES.md#rebuilding-from-this-repository).
 

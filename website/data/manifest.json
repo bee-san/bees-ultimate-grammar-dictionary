@@ -1,6 +1,9 @@
 {
-  "revision": "2026.11.08.1",
-  "model": "gpt-6-luna",
+  "revision": "2026.11.28",
+  "models": [
+    "claude-haiku-5-5",
+    "gpt-6-luna"
+  ],
   "sources": [
     "aiueo",
     "bunpou",
@@ -13,28 +16,29 @@
     "imabi",
     "kurabete",
     "nihongo_net",
+    "nihongo_no_mori",
     "nihongo_no_sensei",
     "ninjal_bunkei",
     "yokubi"
   ],
-  "entries": 7882,
-  "translations": 49951,
+  "entries": 7973,
+  "translations": 51771,
   "files": {
     "corpus.json.gz": {
-      "sha256": "d7fd445dac0cda107ecae61d881948754e10f756f55442bbc05625450dee96db",
-      "byteCount": 11633127
+      "sha256": "e36d5dd320b07b829741615778637e178cf0606936aaa951c3cd8ab882837047",
+      "byteCount": 12857974
     },
     "translations.en.json.gz": {
-      "sha256": "670193a35311b5198e437a7886eaae063af80b2346e2b2c02ffbf210b11efbcd",
-      "byteCount": 4641162
+      "sha256": "21f6c3695288efa20eeeb298e014fede4ef10a4e02a5115c45941c2117875228",
+      "byteCount": 4867880
     },
     "imabi-lookups.json": {
       "sha256": "160068f47ecebc3e384e5affee6cc8e97ffab300464f65a2d740e6a1c22b034a",
       "byteCount": 284941
     },
     "popup-overrides.json": {
-      "sha256": "1ab92016758cc4549b9802908ce1de644c8eb3b75562eb01c9471f83c8581f44",
-      "byteCount": 59728
+      "sha256": "60f7e0c3f670ceb6e946cc7ecd5310469772025964dcc05378e2f7824aeec320",
+      "byteCount": 62966
     },
     "published-headwords.json": {
       "sha256": "c6b499e21205f819e406d9c25d20163546136bfb5365260b00ec08715878c81b",

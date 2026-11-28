@@ -22,7 +22,8 @@ result matches the committed snapshot.
 | Source | A fresh clone gets it from |
 |---|---|
 | AIUEO, Bunpro, 文法 | Committed `extracted.json.gz`: the Anki packages were local exports and are no longer available |
-| DoJG, 毎日のんびり日本語教師 | aiko-tanaka/Grammar-Dictionaries at a pinned commit (GitHub raw) |
+| DoJG v1.01, 毎日のんびり日本語教師 | aiko-tanaka/Grammar-Dictionaries at a pinned commit (GitHub raw) |
+| DOJG v2 | Committed: a local archive with no public download |
 | Donna Toki | A pinned public mirror on GitHub (raw) |
 | 絵でわかる日本語 | aiko-tanaka/Grammar-Dictionaries (text banks) and Salwynn's illustrated edition on Google Drive |
 | HJGP | The `Nihongo-Bunkei-Jiten.zip` asset of HuangAntimony/Nihongo-Bunkei-Jiten release v0.1.0 |
@@ -93,10 +94,34 @@ back in its directory.
 
 ## Community Yomitan dictionaries (acquired or scraped)
 
-### DoJG — 日本語文法辞典(全集)
-- Source: aiko-tanaka/Grammar-Dictionaries, `dojg/`
-- Dictionary of Japanese Grammar (Basic/Intermediate/Advanced), English
-- Existing Yomitan banks
+### DoJG — 日本語文法辞典 (DOJG v2)
+- Makino & Tsutsui, *A Dictionary of Basic Japanese Grammar* (2nd edition),
+  *Intermediate* and *Advanced*. English, with paired Japanese/English examples.
+- Since 2026.11.28 the text comes from **DOJG v2** (`data/sources/dojg/dojg_v2.zip`,
+  revision `dojg-v2.0`, a local Yomitan archive received 2026-11-28 and committed):
+  738 lookup rows over 634 entries, adding the rest of *Basic* 2nd edition, the
+  authors' Notes, Related expressions, formation examples and page references.
+- DOJG v1.01 (aiko-tanaka/Grammar-Dictionaries `dojg/`, pinned commit) built every
+  release up to 2026.11.08.1 and is still read as the headword identity of the
+  published alignment. 530 of its 535 rows carry v2's text under their published
+  identity (`alignedAs`, `bugd.keymap.identity_hash`), mapped by the reviewed table
+  `src/bugd/data/dojg_editions.json` (`scripts/map_dojg_editions.py`); the
+  extractor fails if the banks drift from it. Basic たって, だい, そして, しい and
+  より's space/time sense have no v2 entry and keep their v1.01 text. 216 further v2
+  spellings are attach-only; 12 are skipped because the published entry already
+  shows that text.
+- v2's 注 boxes (12 corrections, 17 notes on dated examples, in 29 entries) were
+  added by its compiler, not by Makino & Tsutsui. They follow the authors' Notes
+  under their own heading saying so, and are listed in `provenance.editorialNotes`.
+- The 14 figures are not packaged: each is a captioned placeholder in the Notes and
+  is named in `provenance.figures`.
+- Six English-titled entries (Relative Clause ×2, Imperative, Rhetorical Question,
+  Vmasu, Vmasu as a Noun) name no Japanese form; `popup-overrides.json` gives them
+  reviewed Japanese topic labels (関係節/連体修飾節, 命令形, 反語, 連用中止法/連用形,
+  連用形名詞).
+- Correction overlays A1 and A8 targeted v1.01 text that v2 replaced and are
+  retired (`bugd.source_corrections.RETIRED`); overlays v2 makes redundant are
+  superseded with v2's wording as evidence.
 
 ### HJGP — 日本語文型辞典 (monolingual)
 - Source: HuangAntimony/Nihongo-Bunkei-Jiten, pinned commit `35308928ed5cffb3a8b2f2709a54b59b896748cf`

@@ -9,11 +9,15 @@ from __future__ import annotations
 
 import pytest
 from harness import card_builder
-from harness.yomitan_harness import EXPECTED_YOMITAN_VERSION, yomitan_revision
+from harness.yomitan_harness import EXPECTED_YOMITAN_VERSION, YOMITAN_ROOT, yomitan_revision
 
 
 def test_harness_renders_the_pinned_yomitan_revision():
     """The renderer under test is the version `make validate` pins."""
+    if not (YOMITAN_ROOT / ".git").exists():
+        # Every harness test skips through `yomitan_url` then, so there is no
+        # rendering to guard; set BUGD_YOMITAN_ROOT to a Yomitan clone to run them.
+        pytest.skip(f"pinned Yomitan checkout not found at {YOMITAN_ROOT}")
     revision = yomitan_revision()
     assert revision["describe"].startswith(EXPECTED_YOMITAN_VERSION), (
         f"harness would render Yomitan {revision['describe']!r} "

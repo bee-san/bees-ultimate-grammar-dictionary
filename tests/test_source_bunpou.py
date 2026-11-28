@@ -10,6 +10,16 @@ from bugd.jsonio import MalformedPayload
 from bugd.sources.bunpou import BunpouExtractor
 
 INPUT_DIR = pathlib.Path("data/sources/bunpou")
+APKG_PATH = INPUT_DIR / "文法.apkg"
+
+# The local Anki export is gone; builds use its committed extraction
+# (`extracted.json.gz`, see SOURCES.md). Like test_source_bunpro and
+# test_source_aiueo, these exercise the extractor only when the locked
+# package is present.
+pytestmark = pytest.mark.skipif(
+    not APKG_PATH.is_file(),
+    reason=f"locked 文法 export not present: {APKG_PATH}",
+)
 
 
 @pytest.fixture(scope="module")

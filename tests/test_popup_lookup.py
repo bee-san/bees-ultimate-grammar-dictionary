@@ -42,8 +42,9 @@ def test_notation_becomes_real_surface_forms(title, expected):
 def test_every_source_record_has_a_japanese_lookup_and_retains_original_content(indexed):
     before, after = indexed
     plan = lookup_plan(before, load_overrides())
-    # 9,515 records with text plus 153 picture-only 絵でわかる日本語 posts.
-    assert len(plan) == 9668
+    # 10,106 records with text plus 153 picture-only 絵でわかる日本語 posts
+    # (2026.11.28: +375 日本語の森, +216 DOJG v2 spellings).
+    assert len(plan) == 10259
     grouped = grouped_entries(after)
     present = {form: {identity(p) for p in row["contributions"]}
                for form, row in grouped.items() if is_japanese_form(form)}

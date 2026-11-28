@@ -1095,6 +1095,20 @@
       "meaning": null,
       "structure": null,
       "basis": "Japanese topic label for an English-titled DOJG v2 entry that names no Japanese form (reviewed 2026-11-28); not an equivalence with any literal pattern."
+    },
+    {
+      "source": "ninjal_bunkei",
+      "rowUid": "ninjal_bunkei:712",
+      "sourceId": "〜反面・〜半面",
+      "forms": [
+        "反面",
+        "はんめん",
+        "半面"
+      ],
+      "sourceExpression": "～反面・～半面",
+      "meaning": "ある事柄の2つの面を対比して述べるときに使います。",
+      "structure": "Ｖ普通形＋反面・半面\ni-A普通形＋反面・半面\nna-A普通形＋反面・半面（ただし、「na-Aだ」→「na-Aな＋反面・半面・na-Aである＋反面・半面」）\nN普通形＋反面・半面（ただし，「Nだ」→「Nである＋反面・半面」）\nその他",
+      "basis": "NINJAL's own headword prints both spellings (～反面・～半面) and its examples use 半面 (reviewed 2026-11-28)."
     }
   ]
 }

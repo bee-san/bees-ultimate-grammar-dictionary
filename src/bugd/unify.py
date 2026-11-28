@@ -74,10 +74,10 @@ from .jsonio import MalformedPayload, content_hash, dump_json, load_json
 from .reading_corrections import ReadingCorrection, StaleCorrection
 from .keymap import (
     alias_targets,
+    identity_hash,
     is_attach_only,
     is_declared_alias,
     is_publication_neutral,
-    substance_hash,
 )
 from .model import JLPT_LEVELS, Example, GrammarPoint, row_uid_matches
 from .normalize import PLACEHOLDER_TILDES
@@ -266,7 +266,7 @@ class Keymap:
 
     def key_for(self, source: str, record: dict[str, object]) -> str | None:
         return self.assignments.get(
-            (source, str(record.get("source_id") or ""), substance_hash(record))
+            (source, str(record.get("source_id") or ""), identity_hash(record))
         )
 
 
@@ -690,7 +690,7 @@ def unify(
         key = keymap.key_for(source, record)
         if key is None:
             continue
-        identity = (source, str(record.get("source_id") or ""), substance_hash(record))
+        identity = (source, str(record.get("source_id") or ""), identity_hash(record))
         if identity in seen_rows:
             # The keymap's row identity is (source, sourceId, substanceHash); a
             # repeat is a byte-identical duplicate shipped twice by one producer.

@@ -14,7 +14,8 @@ at a single normalisation choke point) rather than rewriting merged output, whic
 would paper over the defect instead of fixing it at the layer that owns the data.
 
 Scope: the eight Class-A cross-source data defects filed by UGD-11d-A
-(card ``t_62bd276f``). Each defect is one source's field contradicting every
+(card ``t_62bd276f``). Two of them (A1, A8) targeted DoJG v1.01 text that DOJG v2
+has replaced; they are recorded in ``RETIRED`` instead. Each defect is one source's field contradicting every
 other contributing source AND that source's own examples; the verbatim wrong and
 right strings below were re-confirmed present in the frozen extracted source JSON
 by ``scripts/independent_reverify.py``. Nothing here invents a fix beyond those
@@ -184,20 +185,25 @@ Correction = ReplaceIn | SetExpression | HedgeAbsolute
 # Keyed by (source, source_id). Corrections apply in listed order.
 # ---------------------------------------------------------------------------
 
-CORRECTIONS: dict[tuple[str, str], tuple[Correction, ...]] = {
-    # A1. にほかならない — dojg misspells the headword: にはかならない (6x in the
-    # structure table) and ことにほならない (1x, in an example). The same rows write
-    # にほかならない correctly 13x; every other source agrees on にほかならない.
+#: Corrections whose defective text is no longer shipped, kept for the audit trail.
+#: Both targeted DoJG v1.01 rows, which now carry DOJG v2's text (see
+#: `bugd.sources.dojg`), so their anchors are gone and applying them would fail.
+RETIRED: dict[tuple[str, str], str] = {
+    # A1 replaced にはかならない (6x, structure) and ことにほならない (1x, an example).
     ("dojg", "にほかならない"): (
-        ReplaceIn("structure", "にはかならない", "にほかならない", 6, "A1"),
-        ReplaceIn(
-            "examples",
-            "ことにほならない",
-            "ことにほかならない",
-            1,
-            "A1",
-        ),
+        "A1: DOJG v2 prints にほかならない throughout its formation and ことにほかならない "
+        "in its examples; neither misspelling occurs."
     ),
+    # A8 replaced the noun rows いい人はいい人{だ/です} and いい人だったことは人{だった/でした}.
+    ("dojg", "ことは"): (
+        "A8: DOJG v2 (Basic, 2nd edition) has no いい人 rows. Its formation (ii) is the "
+        "authors' own noun pattern {Adj(na)₁ なこと / N₁} は {Adj(na)₂ / N₂} {だ / です} "
+        "(休みは休み{だ/です}), and (iii) is {Adj(na)₁ / N₁} だったことは … {だった/でした}; "
+        "the v2 text is shipped as printed."
+    ),
+}
+
+CORRECTIONS: dict[tuple[str, str], tuple[Correction, ...]] = {
     # A3. かどうか — nihongo_net keeps だ before かどうか for ナA and N, licensing
     # ×便利だかどうか. Standard rule (nihongo_no_sensei) is bare stem + (である/なの).
     ("nihongo_net", "かどうか"): (
@@ -251,26 +257,6 @@ CORRECTIONS: dict[tuple[str, str], tuple[Correction, ...]] = {
             "〜向けに",
             "〜向けに\n類似文型「〜向き」との違い",
             "UGD-16-headword-newline",
-        ),
-    ),
-    # A8. ことは — dojg's noun rows drop the defining こと: 「いい人はいい人{だ/です}」
-    # and 「いい人だったことは人{だった/でした}」. The well-formed noun pattern is
-    # NであることはN{だ/です}（が） (edewakaru). The な-adjective rows (静かなことは…)
-    # are already correct and are left untouched.
-    ("dojg", "ことは"): (
-        ReplaceIn(
-            "structure",
-            "| いい人はいい人{だ/です} | Someone is a good person |",
-            "| いい人であることはいい人{だ/です} | Someone is a good person |",
-            1,
-            "A8",
-        ),
-        ReplaceIn(
-            "structure",
-            "| いい人だったことは人{だった/でした} | Someone was a good person |",
-            "| いい人だったことはいい人{だった/でした} | Someone was a good person |",
-            1,
-            "A8",
         ),
     ),
     # -----------------------------------------------------------------------
@@ -436,6 +422,7 @@ def correct_point(point: GrammarPoint) -> GrammarPoint:
 __all__ = [
     "CORRECTIONS",
     "Correction",
+    "RETIRED",
     "HedgeAbsolute",
     "ReplaceIn",
     "SetExpression",

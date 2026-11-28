@@ -1,6 +1,10 @@
 {
   "acquiredAt": "2026-09-08T14:01:01Z",
   "files": {
+    "dojg_v2.zip": {
+      "byteCount": 1940221,
+      "sha256": "914bad2bb9bf493ecedb693d34f076a6a74cae68fa64af8f7e66a13deade0134"
+    },
     "index.json": {
       "byteCount": 709,
       "sha256": "740cfa80843322b9a97d65dc35a9489d2be3c72c9095eca3e4de88e64966ef0a",
@@ -13,6 +17,27 @@
     }
   },
   "provenance": {
+    "editions": {
+      "DOJG_v1.01": {
+        "files": [
+          "index.json",
+          "term_bank_1.json"
+        ],
+        "revision": "DOJG_v1.01;2022-04-30;better formatting",
+        "role": "headword identity of the published alignment; text for the four entries v2 lacks"
+      },
+      "dojg-v2.0": {
+        "authors": "Seiichi Makino, Michio Tsutsui",
+        "contents": "A Dictionary of Basic Japanese Grammar (2nd ed.), Intermediate and Advanced; Yomitan structured content with 注 boxes added by the v2 compiler",
+        "download": "none: a local archive with no public download, so it is committed",
+        "files": [
+          "dojg_v2.zip"
+        ],
+        "received": "2026-11-28",
+        "revision": "dojg-v2.0",
+        "title": "日本語文法辞典 (DOJG v2)"
+      }
+    },
     "upstreamCommit": "4314e00f59140364ac75be264a6beb910af824d8",
     "upstreamRepository": "https://github.com/aiko-tanaka/Grammar-Dictionaries"
   },

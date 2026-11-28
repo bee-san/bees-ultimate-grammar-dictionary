@@ -800,23 +800,24 @@ def test_the_real_corpus_merges_into_the_expected_shape(corpus):
     # Pin per-source rows as well as totals so an import cannot mask lost data.
     # edewakaru: 1,248 v1.03 rows plus 153 picture-only v6 posts (2026.11.08).
     # imabi: 495 lessons, including lesson 535 ("About") since 2026.11.08.1.
-    # nihongo_no_mori (2026.11.28): 375 printed entries, attach-only. It adds 29
-    # point entries, 26 redirects (its own written forms) and 134 senses.
+    # dojg: the 535 v1.01 rows (530 carrying DOJG v2's text) plus 216 attach-only
+    # DOJG v2 spellings; nihongo_no_mori: 375 printed entries, attach-only, adding
+    # point entries, its own written forms as redirects, and senses (2026.11.28).
     from collections import Counter
     assert dict(Counter(source for source, _ in rows)) == {
-        "aiueo": 761, "bunpou": 534, "bunpro": 964, "dojg": 535,
+        "aiueo": 761, "bunpou": 534, "bunpro": 964, "dojg": 751,
         "donna_toki": 1082, "edewakaru": 1401, "hjgp": 1245,
         "hjgp_en": 1049, "imabi": 495, "kurabete": 363, "nihongo_net": 505,
         "nihongo_no_mori": 375, "nihongo_no_sensei": 1479, "ninjal_bunkei": 800,
         "yokubi": 132,
     }
-    assert stats["corpus"]["sourceRows"] == 11720
-    assert stats["unified"]["pointEntries"] == 3743
-    assert stats["unified"]["redirectEntries"] == 2853
-    assert stats["unified"]["entries"] == 6596
-    assert stats["unified"]["senses"] == 5940
-    assert stats["unified"]["multiSenseEntries"] == 288
-    assert stats["unified"]["multiSourceEntries"] == 1569
+    assert stats["corpus"]["sourceRows"] == 11936
+    assert stats["unified"]["pointEntries"] == 3781
+    assert stats["unified"]["redirectEntries"] == 2855
+    assert stats["unified"]["entries"] == 6636
+    assert stats["unified"]["senses"] == 6098
+    assert stats["unified"]["multiSenseEntries"] == 298
+    assert stats["unified"]["multiSourceEntries"] == 1591
     assert len(stats["corpus"]["sources"]) == 15
 
 
@@ -953,8 +954,8 @@ def test_every_redirect_target_is_a_real_point_entry(corpus):
 def test_the_redirect_basis_breakdown_is_pinned(corpus):
     """Keep declared/folded/reading precedence pinned on the full corpus."""
     _, _, stats = corpus
-    # nihongo_no_mori's 26 redirects all fold into the entry holding the row.
-    assert stats["redirects"]["byBasis"] == {"declared": 855, "folded": 1991, "reading": 7}
+    # nihongo_no_mori's redirects all fold into the entry holding the row.
+    assert stats["redirects"]["byBasis"] == {"declared": 855, "folded": 1993, "reading": 7}
     assert sum(stats["redirects"]["byBasis"].values()) == stats["unified"]["redirectEntries"]
     assert stats["redirects"]["unresolvedCount"] == 2
 

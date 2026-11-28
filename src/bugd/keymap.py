@@ -218,6 +218,50 @@ def substance_hash(record: dict[str, object]) -> str:
     return content_hash(body)
 
 
+def aligned_as(record: dict[str, object]) -> dict[str, object] | None:
+    """The identity the published alignment gave a row whose text was since replaced.
+
+    A source can replace a row's text with a later edition's (DoJG v1.01 -> v2)
+    while the row stays the same published contribution. Its provenance then
+    carries `alignedAs`: the substance hash, partition axes and attachment
+    signature the keymap computed from the text it was aligned on. Matching uses
+    those, so new wording cannot rename, split or move a published point. Every
+    other field the matcher reads (headword, variants, reading) is the row's own.
+    """
+    provenance = record.get("provenance")
+    pin = provenance.get("alignedAs") if isinstance(provenance, dict) else None
+    if pin is None:
+        return None
+    axes = pin.get("axes") if isinstance(pin, dict) else None
+    signature_value = pin.get("signature") if isinstance(pin, dict) else None
+    if (
+        not isinstance(pin, dict)
+        or not isinstance(pin.get("substanceHash"), str)
+        or not isinstance(axes, list)
+        or len(axes) != 2
+        or not all(isinstance(axis, str) for axis in axes)
+        or not (signature_value is None or (
+            isinstance(signature_value, list) and all(isinstance(item, str) for item in signature_value)))
+    ):
+        raise MalformedPayload(f"malformed alignedAs on {record.get('source_id')!r}")
+    return pin
+
+
+def identity_hash(record: dict[str, object]) -> str:
+    """The substance part of a row's identity: its pinned hash, else its own."""
+    pin = aligned_as(record)
+    return str(pin["substanceHash"]) if pin else substance_hash(record)
+
+
+def alignment_axes(record: dict[str, object]) -> tuple[str, str]:
+    """The `(variety, era)` a row is aligned in: pinned, else read from its text."""
+    pin = aligned_as(record)
+    if pin:
+        variety, era = pin["axes"]
+        return str(variety), str(era)
+    return partition_axes(record)
+
+
 def is_declared_alias(record: dict[str, object]) -> bool:
     """True when the producer itself marks the row a redirect, not a point.
 
@@ -320,6 +364,9 @@ class Row:
 
     @property
     def signature(self) -> frozenset[str] | None:
+        pin = aligned_as(self.record)
+        if pin:
+            return None if pin["signature"] is None else frozenset(pin["signature"])
         structure = self.record.get("structure")
         return signature(structure if isinstance(structure, str) else None)
 
@@ -387,8 +434,8 @@ def partition_rows(
             source_id = record.get("source_id")
             if not isinstance(source_id, str) or not source_id.strip():
                 raise MalformedPayload(f"source {name!r} has a row without a source_id")
-            row_id = RowId(name, source_id, substance_hash(record))
-            axes = partition_axes(record)
+            row_id = RowId(name, source_id, identity_hash(record))
+            axes = alignment_axes(record)
             stats["rows"] += 1
 
             if is_declared_alias(record):
@@ -1071,12 +1118,28 @@ def _attach_added_rows(
     has no row of its source yet; otherwise it becomes a separate sense filed
     under that point's own bucket, so the existing entry shows it and keeps its
     headword. Only a row nothing answers to becomes a new point. A headword that
-    two existing points answer to is not guessed at; it fails the build.
+    two existing points answer to is not guessed at; it fails the build, unless
+    the source places the row explicitly: `provenance["attachUnder"]` names the
+    existing bucket it belongs to (DoJG's ～ください, the Vてください family, under
+    てください rather than をください), and the rules above apply in that bucket.
     """
     def bucket_of(key: str) -> tuple[tuple[str, str], str]:
         if key in buckets_of:
             return buckets_of[key]
         return min(point_rows[key], key=_added_last).bucket
+
+    placed: set[tuple[tuple[str, str], str]] = set()
+
+    def filed_under(row: Row) -> tuple[tuple[str, str], str]:
+        provenance = row.record.get("provenance")
+        under = provenance.get("attachUnder") if isinstance(provenance, dict) else None
+        if under is None:
+            return row.bucket
+        key = lookup_key(under) if isinstance(under, str) else ""
+        if not key:
+            raise MalformedPayload(f"{row.row_id.source}:{row.row_id.source_id} has an empty attachUnder")
+        placed.add((row.axes, key))
+        return row.axes, key
 
     owners_by_bucket: dict[tuple[tuple[str, str], str], set[str]] = {}
     owners_by_form: dict[str, set[str]] = {}
@@ -1090,20 +1153,24 @@ def _attach_added_rows(
 
     by_bucket: dict[tuple[tuple[str, str], str], list[Row]] = {}
     for row in sorted(late_rows, key=lambda item: item.row_id.sort_key):
-        by_bucket.setdefault(row.bucket, []).append(row)
+        by_bucket.setdefault(filed_under(row), []).append(row)
 
     outcome: collections.Counter[str] = collections.Counter()
     separate: list[dict[str, object]] = []
+    unplaced: list[str] = []
     for bucket in sorted(by_bucket, key=lambda item: (item[0], item[1])):
         rows = by_bucket[bucket]
         owners = owners_by_bucket.get(bucket, set())
+        if bucket in placed and not owners:
+            raise MalformedPayload(f"added rows are placed under {bucket[1]!r}, which no existing point holds")
         if not owners:
             owners = {key for row in rows for key in owners_by_form.get(row.expression.strip(), ())}
             if len(owners) > 1:
-                raise MalformedPayload(
-                    f"added rows {[row.expression for row in rows]} are spelled by several "
-                    f"existing points {sorted(owners)}; place them explicitly"
+                unplaced.append(
+                    f"{[f'{row.row_id.source}:{row.row_id.source_id}:{row.expression}' for row in rows]} "
+                    f"-> {sorted(owners)}"
                 )
+                continue
         if not owners:
             for row, disambiguator, _basis in disambiguate(rows):
                 key = canonical_key(bucket, disambiguator)
@@ -1135,6 +1202,11 @@ def _attach_added_rows(
             buckets_of[key] = home
             separate.append({"canonicalKey": key, **row.row_id.as_dict()})
         outcome["separate"] += len(rows)
+    if unplaced:
+        raise MalformedPayload(
+            "added rows are spelled by several existing points; place them explicitly "
+            "(provenance attachUnder): " + "; ".join(unplaced)
+        )
     return {
         "rule": "a row added to a core source joins the one point holding its bucket or spelling "
         "unless that point already has a row of its source; then it is a separate sense in "
@@ -1373,11 +1445,14 @@ __all__ = [
     "RowId",
     "VariantLink",
     "alias_targets",
+    "aligned_as",
+    "alignment_axes",
     "build_keymap",
     "canonical_key",
     "classify_buckets",
     "disambiguate",
     "index_buckets",
+    "identity_hash",
     "is_declared_alias",
     "load_sources",
     "partition_rows",

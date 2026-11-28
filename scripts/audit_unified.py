@@ -4,7 +4,7 @@ import sys
 from collections import Counter, defaultdict
 
 sys.path.insert(0, "src")
-from bugd.keymap import is_declared_alias, substance_hash
+from bugd.keymap import identity_hash, is_declared_alias
 from bugd.unify import KIND_POINT, KIND_REDIRECT, load_extracted, load_keymap, read_unified
 
 rows, labels = load_extracted(pathlib.Path("data/extracted"))
@@ -30,7 +30,7 @@ for source, record in rows:
     key = keymap.key_for(source, record)
     if key is None:
         continue
-    ident = (source, str(record.get("source_id") or ""), substance_hash(record))
+    ident = (source, str(record.get("source_id") or ""), identity_hash(record))
     if ident in seen:
         dup_rows += 1
         continue

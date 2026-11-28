@@ -711,16 +711,17 @@ def test_corpus_counts_are_pinned(corpus: dict[str, object]) -> None:
     # edewakaru's 153 picture-only v6 rows (2026.11.08) are attach-only too:
     # +153 rows and substantive rows, +148 points. IMABI's lesson 535 ("About",
     # 2026.11.08.1) comes from extraction now, not a publication-time restore.
-    # nihongo_no_mori (2026.11.28) is attach-only: +375 rows and substantive
-    # rows, +134 points (29 new, 105 separate senses; 241 rows joined a point).
-    assert report["corpus"]["rows"] == 11720
+    # DOJG v2 keeps every v1 row's published identity (`alignedAs`), so Tier A/B
+    # are unchanged; its 216 appended spellings are attach-only. nihongo_no_mori
+    # (2026.11.28) is an attach-only source: 375 rows. Both are new in 2026.11.28.
+    assert report["corpus"]["rows"] == 11936
     assert report["corpus"]["declaredAliasRows"] == 1453
     assert report["corpus"]["duplicateRowsCollapsed"] == 224
-    assert report["corpus"]["substantiveRows"] == 10043
+    assert report["corpus"]["substantiveRows"] == 10259
     assert report["tierA"]["bijectiveBuckets"] == 1314
     assert report["tierA"]["refusedCollisionBuckets"] == 221
     assert report["tierB"]["accepted"] == 39
-    assert len(corpus["points"]) == 5940
+    assert len(corpus["points"]) == 6098
     by_source = report["attachOnly"]["bySource"]
     assert by_source["kurabete"]["counts"] == {"joined": 222, "new": 49, "separate": 92}
     assert by_source["nihongo_no_mori"]["counts"] == {"joined": 241, "new": 29, "separate": 105}
@@ -1100,3 +1101,67 @@ def test_pictures_of_one_verb_stay_separate_rows() -> None:
     ])
     assert len(rows) == 2
     assert stats.get("duplicateRowsCollapsed", 0) == 0
+
+
+# --------------------------------------------------------------------------
+# Rows whose text a later edition replaced (provenance `alignedAs`).
+# --------------------------------------------------------------------------
+
+
+def _pinned(published: dict[str, object], **text: object) -> dict[str, object]:
+    """`published` with new text, carrying the identity the keymap gave it."""
+    from bugd.axes import partition_axes
+    from bugd.signature import signature
+
+    sig = signature(published.get("structure"))
+    return {**published, **text, "provenance": {**published["provenance"], "alignedAs": {
+        "substanceHash": substance_hash(published),
+        "axes": list(partition_axes(published)),
+        "signature": sorted(sig) if sig is not None else None,
+    }}}
+
+
+def test_a_pinned_row_aligns_exactly_as_published() -> None:
+    from bugd.keymap import identity_hash
+
+    published = record("ごとし", "ごとし", meaning="like", structure="名詞＋の＋ごとし")
+    other = record("ごとし", "ごとし", meaning="as if")
+    before = build_keymap_from(dojg=[published], hjgp=[other])
+    # The new edition calls it classical (古語) and writes a different formation:
+    # read from its text, the row would move into the classical partition.
+    rewritten = dict(published, structure="Vplain ごとし", notes="古語の助動詞")
+    moved = build_keymap_from(dojg=[rewritten], hjgp=[other])
+    assert {p["canonicalKey"] for p in moved["points"]} != {p["canonicalKey"] for p in before["points"]}
+    pinned = _pinned(published, structure="Vplain ごとし", notes="古語の助動詞")
+    after = build_keymap_from(dojg=[pinned], hjgp=[other])
+    assert after["assignments"] == before["assignments"]
+    assert [(p["canonicalKey"], p["expression"], p["axes"]) for p in after["points"]] == [
+        (p["canonicalKey"], p["expression"], p["axes"]) for p in before["points"]]
+    assert identity_hash(pinned) == substance_hash(published) != substance_hash(pinned)
+
+
+def test_a_malformed_pin_fails_closed() -> None:
+    broken = record("x", "ごとし", provenance={"alignedAs": {"substanceHash": "h", "axes": ["standard"]}})
+    with pytest.raises(MalformedPayload, match="alignedAs"):
+        rows_of(dojg=[broken])
+
+
+def test_an_added_row_several_points_answer_to_is_placed_explicitly() -> None:
+    core = {
+        "hjgp": [record("てください", "てください", meaning="please do")],
+        "edewakaru": [record("をください", "をください", meaning="please give me")],
+        "nihongo_no_sensei": [
+            record("ください1", "ください", provenance={"aliasOf": "てください"}),
+            record("ください2", "ください", provenance={"aliasOf": "をください"}),
+        ],
+    }
+    added = record("574", "ください", meaning="a polite request", provenance=dict(ADDED))
+    with pytest.raises(MalformedPayload, match=r"place them explicitly.*dojg:574:ください"):
+        build_keymap_from(dojg=[added], **core)
+    placed = dict(added, provenance={**ADDED, "attachUnder": "てください"})
+    keymap = build_keymap_from(dojg=[placed], **core)
+    home = next(p for p in keymap["points"] if any(c["source"] == "dojg" for c in p["contributors"]))
+    assert home["canonicalKey"] == "てください"
+    assert {c["source"] for c in home["contributors"]} == {"hjgp", "dojg"}
+    with pytest.raises(MalformedPayload, match="which no existing point holds"):
+        build_keymap_from(dojg=[dict(added, provenance={**ADDED, "attachUnder": "てくれ"})], **core)

@@ -12,7 +12,9 @@ right after its parser produces it — the acquired source bytes stay locked and
 byte-identical. These tests run the REAL extractors against the REAL locked source
 directories and assert, per defect, that the wrong string is gone and the right
 string is present in the affected source's extracted point. One test per defect
-A1–A8, plus a guard that unaffected records are untouched.
+A1–A8, plus a guard that unaffected records are untouched. A1 and A8 targeted
+DoJG v1.01 text; since DoJG ships DOJG v2's text they are retired, and their tests
+assert that the shipped v2 text is free of the defect they fixed.
 """
 
 from __future__ import annotations
@@ -22,6 +24,8 @@ import pathlib
 import pytest
 
 from bugd.source_corrections import (
+    CORRECTIONS,
+    RETIRED,
     ReplaceIn,
     SetExpression,
     SourceCorrectionError,
@@ -59,18 +63,18 @@ def dojg():
 
 
 # ---------------------------------------------------------------------------
-# A1 — dojg#にほかならない misspells the headword
+# A1 — dojg#にほかならない misspelled the headword (v1.01; retired with DOJG v2)
 # ---------------------------------------------------------------------------
 @_needs_sources
 def test_A1_nihokaranai_spelling(dojg):
+    assert ("dojg", "にほかならない") in RETIRED and ("dojg", "にほかならない") not in CORRECTIONS
     by_id, _ = dojg
     point = by_id["にほかならない"]
-    # wrong forms gone from the structure table…
+    assert point.provenance["edition"] == "dojg-v2.0"
+    # DOJG v2 prints the headword correctly throughout its formation…
     assert "にはかならない" not in point.structure
-    # …and all six occurrences now read にほかならない (the structure table has three
-    # sub-patterns, each writing the form twice: header row + glossed example).
     assert point.structure.count("にほかならない") == 6
-    # the one corrupted example (ことにほならない) is repaired.
+    # …and in the example v1.01 had corrupted.
     joined = "".join(ex.japanese for ex in point.examples)
     assert "ことにほならない" not in joined
     assert "ことにほかならない" in joined
@@ -154,18 +158,19 @@ def test_A7_niitarumade_rehomed_to_niitaru(nihongo_net):
 
 
 # ---------------------------------------------------------------------------
-# A8 — dojg#ことは noun rows drop こと
+# A8 — dojg#ことは noun rows (v1.01; retired with DOJG v2)
 # ---------------------------------------------------------------------------
 @_needs_sources
 def test_A8_kotowa_noun_rows_keep_koto(dojg):
+    assert ("dojg", "ことは") in RETIRED and ("dojg", "ことは") not in CORRECTIONS
     by_id, _ = dojg
     point = by_id["ことは"]
-    assert "| いい人はいい人{だ/です} |" not in point.structure
-    assert "| いい人であることはいい人{だ/です} |" in point.structure
-    assert "| いい人だったことは人{だった/でした} |" not in point.structure
-    assert "| いい人だったことはいい人{だった/でした} |" in point.structure
-    # the already-correct な-adjective row is left untouched.
-    assert "静かなことは静か{だ/です}" in point.structure
+    assert point.provenance["edition"] == "dojg-v2.0"
+    # v1.01's defective いい人 rows are gone; v2 prints the authors' own patterns.
+    assert "いい人" not in point.structure
+    assert "{ Adj(na)₁ なこと / N₁ } は { Adj(na)₂ / N₂ } { だ / です }" in point.structure
+    assert "静かなことは静か { だ / です }" in point.structure
+    assert "静かだったことは静か { だった / でした }" in point.structure
 
 
 # ---------------------------------------------------------------------------

@@ -38,6 +38,7 @@ SHA256SUMS
 !/data/sources/nihongo_no_mori/source-notes.json
 !/data/sources/nihongo_no_mori/manifest.json
 !/data/sources/nihongo_no_mori/README.txt
+!/data/sources/dojg/dojg_v2.zip
 !/data/sources/hjgp_en/index.json
 !/data/sources/hjgp_en/term_bank_1.json
 !/data/sources/nihongo_net/index.json

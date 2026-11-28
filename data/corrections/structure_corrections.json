@@ -37,15 +37,6 @@
     },
     {
       "source": "dojg",
-      "source_id": "ことにする",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "ことに{しる/した}",
-      "replacement": "ことに{する/した}",
-      "rationale": "every form of する here is する (headword/examples 話すことにする, 食べることにする); しる is a typo repeated in the pattern header and the 食べる line — replace_all fixes all occurrences"
-    },
-    {
-      "source": "dojg",
       "source_id": "たって",
       "field": "structure",
       "op": "replace_all",
@@ -61,231 +52,6 @@
       "anchor": "食べだって",
       "replacement": "食べたって",
       "rationale": "card's own examples read 食べたって; 食べだって is a dakuten slip"
-    },
-    {
-      "source": "dojg",
-      "source_id": "ったらない",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "ってらない",
-      "replacement": "ったらない",
-      "rationale": "headword ったらない and every example use ったらない; ってらない is a source typo"
-    },
-    {
-      "source": "dojg",
-      "source_id": "てばかりはいられない",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "借りでばかり",
-      "replacement": "借りてばかり",
-      "rationale": "the て-form base is 借りて (examples); 借りで is a dakuten slip"
-    },
-    {
-      "source": "dojg",
-      "source_id": "でばかりはいられない",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "借りでばかり",
-      "replacement": "借りてばかり",
-      "rationale": "the て-form base is 借りて (examples); 借りで is a dakuten slip"
-    },
-    {
-      "source": "dojg",
-      "source_id": "とも",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "何があるうとも",
-      "replacement": "何があろうとも",
-      "rationale": "volitional of ある is あろう (何があろうとも); あるう is a source typo"
-    },
-    {
-      "source": "dojg",
-      "source_id": "と言ったらない",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "ってらない",
-      "replacement": "ったらない",
-      "rationale": "headword と言ったらない and examples use ったらない; ってらない is a source typo"
-    },
-    {
-      "source": "dojg",
-      "source_id": "どうも",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "静か{らしい/ようだ}",
-      "replacement": "静か{らしい/なようだ}",
-      "rationale": "na-adj + ようだ requires な (なようだ), shown by the pattern's other lines"
-    },
-    {
-      "source": "dojg",
-      "source_id": "ないことは",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "Something is frequent, but",
-      "replacement": "Something is inconvenient, but",
-      "rationale": "the JP 不便 means 'inconvenient'; 'frequent' is a mistranslation of the gloss"
-    },
-    {
-      "source": "dojg",
-      "source_id": "ないことも",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "Something is frequent, but",
-      "replacement": "Something is inconvenient, but",
-      "rationale": "the JP 不便 means 'inconvenient'; 'frequent' is a mistranslation of the gloss"
-    },
-    {
-      "source": "dojg",
-      "source_id": "について",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "日本語へ留学",
-      "replacement": "日本へ留学",
-      "rationale": "the point is 〜について with place noun 日本; 日本語へ is a typo (へ + wrong noun)"
-    },
-    {
-      "source": "dojg",
-      "source_id": "にほかならない",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "働くのはお金が欲しいにほかならない",
-      "replacement": "働くのはお金が欲しいからにほかならない",
-      "rationale": "the (ii) pattern header is ~のは~から, so the illustrative sentence must carry から (働くのは…欲しいから…); the source dropped it. から is present in the pattern label itself, so the fix is derivable from the card."
-    },
-    {
-      "source": "dojg",
-      "source_id": "によらず",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "偶然でないによらず",
-      "replacement": "偶然でないかによらず",
-      "rationale": "the parallel 〜か〜か structure requires か after the negative (でないか); the source dropped it"
-    },
-    {
-      "source": "dojg",
-      "source_id": "によらず",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "勝つか負けるによらず",
-      "replacement": "勝つか負けるかによらず",
-      "rationale": "the parallel 〜か〜か structure requires the second か (負けるか); the source dropped it"
-    },
-    {
-      "source": "dojg",
-      "source_id": "によらず",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "英語(である)か英語でないによらず",
-      "replacement": "英語(である)か英語でないかによらず",
-      "rationale": "the XかXか pattern requires the second か (parallel to the sibling line 偶然(である)か偶然でないかによらず on the same card); the source dropped it."
-    },
-    {
-      "source": "dojg",
-      "source_id": "ばかりして",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "借りでばかり",
-      "replacement": "借りてばかり",
-      "rationale": "the て-form base is 借りて (examples); 借りで is a dakuten slip (sibling headword variant sharing the same 接続 table; reviewer flagged てばかりはいられない/でばかりはいられない)"
-    },
-    {
-      "source": "dojg",
-      "source_id": "べからざる",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "否定べからざる",
-      "replacement": "否定すべからざる",
-      "rationale": "す + べからざる = すべからざる (否定する→否定すべからざる); the す is dropped in the source"
-    },
-    {
-      "source": "dojg",
-      "source_id": "べからず",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "否定べからざる",
-      "replacement": "否定すべからざる",
-      "rationale": "す + べからざる = すべからざる (否定する→否定すべからざる); the す is dropped in the source"
-    },
-    {
-      "source": "dojg",
-      "source_id": "また",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "飲むもまた",
-      "replacement": "飲むのもまた",
-      "rationale": "the nominalizer の is obligatory (飲むのもまた); the source dropped it"
-    },
-    {
-      "source": "dojg",
-      "source_id": "わけではない",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "It does mean that someone understands",
-      "replacement": "It does not mean that someone understands",
-      "rationale": "わけではない is negation; the gloss must read 'does not mean'; the source dropped 'not'"
-    },
-    {
-      "source": "dojg",
-      "source_id": "をめぐって",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "をめぐって現状",
-      "replacement": "をめぐる現状",
-      "rationale": "prenominal をめぐる requires 〜をめぐる名詞 (をめぐる現状); をめぐって現状 is ungrammatical (mixes forms)"
-    },
-    {
-      "source": "dojg",
-      "source_id": "をめぐる",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "をめぐって現状",
-      "replacement": "をめぐる現状",
-      "rationale": "prenominal をめぐる requires 〜をめぐる名詞 (をめぐる現状); をめぐって現状 is ungrammatical (mixes forms)"
-    },
-    {
-      "source": "dojg",
-      "source_id": "仮に",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "仮にきれい{だ/だった}",
-      "replacement": "仮にきれい{な/だった}",
-      "rationale": "na-adj prenominal is な (きれいな場合); きれいだ場合 is ungrammatical"
-    },
-    {
-      "source": "dojg",
-      "source_id": "結果",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "(ii) Vinformal nonpast | 結果",
-      "replacement": "(ii) Vinformal past | 結果",
-      "rationale": "adverbial 〜結果 takes the past base; every example is past (話した結果, 相談した結果); the 接続 label wrongly says nonpast"
-    },
-    {
-      "source": "dojg",
-      "source_id": "言うまでもない",
-      "field": "examples",
-      "op": "replace_all",
-      "anchor": "言うまでありません",
-      "replacement": "言うまでもありません",
-      "rationale": "the pattern requires も (headword 言うまでもない, and the structure line 言うまでも…); the example dropped it, yielding ungrammatical 言うまでありません."
-    },
-    {
-      "source": "dojg",
-      "source_id": "言うまでもない",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "言うまで{なく/ない",
-      "replacement": "言うまでも{なく/ない",
-      "rationale": "言うまでもない requires も (言うまでも); the source dropped も"
-    },
-    {
-      "source": "dojg",
-      "source_id": "言わば",
-      "field": "structure",
-      "op": "replace_all",
-      "anchor": "言わば国に誕生日",
-      "replacement": "言わば国の誕生日",
-      "rationale": "the genitive is の (国の誕生日); に is a typo"
     },
     {
       "source": "edewakaru",
@@ -1183,6 +949,292 @@
       "replacement": "合格できた",
       "rationale": "spurious に: the verb is 合格できた (can pass); 合格にできた is ungrammatical. The に does not belong to the 〜のは…にほかならない pattern being taught. (sibling headword variant sharing the same defect on the same physical card)",
       "reason": "Current locked scraper corpus has no separate row for this spelling. The compound or surviving primary row carries the correction."
+    },
+    {
+      "source": "dojg",
+      "source_id": "ことにする",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "ことに{しる/した}",
+      "replacement": "ことに{する/した}",
+      "rationale": "every form of する here is する (headword/examples 話すことにする, 食べることにする); しる is a typo repeated in the pattern header and the 食べる line — replace_all fixes all occurrences",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'ことにする' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints 'ことに {する / した}'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "ったらない",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "ってらない",
+      "replacement": "ったらない",
+      "rationale": "headword ったらない and every example use ったらない; ってらない is a source typo",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'ったらない' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints the corrected form 'ったらない'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "てばかりはいられない",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "借りでばかり",
+      "replacement": "借りてばかり",
+      "rationale": "the て-form base is 借りて (examples); 借りで is a dakuten slip",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'てばかりはいられない' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints the corrected form '借りてばかり'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "でばかりはいられない",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "借りでばかり",
+      "replacement": "借りてばかり",
+      "rationale": "the て-form base is 借りて (examples); 借りで is a dakuten slip",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'でばかりはいられない' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints the corrected form '借りてばかり'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "とも",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "何があるうとも",
+      "replacement": "何があろうとも",
+      "rationale": "volitional of ある is あろう (何があろうとも); あるう is a source typo",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'とも' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints the corrected form '何があろうとも'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "と言ったらない",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "ってらない",
+      "replacement": "ったらない",
+      "rationale": "headword と言ったらない and examples use ったらない; ってらない is a source typo",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'と言ったらない' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints the corrected form 'ったらない'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "どうも",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "静か{らしい/ようだ}",
+      "replacement": "静か{らしい/なようだ}",
+      "rationale": "na-adj + ようだ requires な (なようだ), shown by the pattern's other lines",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'どうも' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints 'どうも静か {らしい / なようだ}'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "ないことは",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "Something is frequent, but",
+      "replacement": "Something is inconvenient, but",
+      "rationale": "the JP 不便 means 'inconvenient'; 'frequent' is a mistranslation of the gloss",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'ないことは' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints '不便 {で / じゃ} ないこと {も / は} ない | something is inconvenient, but ~'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "ないことも",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "Something is frequent, but",
+      "replacement": "Something is inconvenient, but",
+      "rationale": "the JP 不便 means 'inconvenient'; 'frequent' is a mistranslation of the gloss",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'ないことも' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints '不便 {で / じゃ} ないこと {も / は} ない | something is inconvenient, but ~'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "について",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "日本語へ留学",
+      "replacement": "日本へ留学",
+      "rationale": "the point is 〜について with place noun 日本; 日本語へ is a typo (へ + wrong noun)",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'について' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints the corrected form '日本へ留学'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "にほかならない",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "働くのはお金が欲しいにほかならない",
+      "replacement": "働くのはお金が欲しいからにほかならない",
+      "rationale": "the (ii) pattern header is ~のは~から, so the illustrative sentence must carry から (働くのは…欲しいから…); the source dropped it. から is present in the pattern label itself, so the fix is derivable from the card.",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'にほかならない' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints the corrected form '働くのはお金が欲しいからにほかならない'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "によらず",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "偶然でないによらず",
+      "replacement": "偶然でないかによらず",
+      "rationale": "the parallel 〜か〜か structure requires か after the negative (でないか); the source dropped it",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'によらず' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints the corrected form '偶然でないかによらず'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "によらず",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "勝つか負けるによらず",
+      "replacement": "勝つか負けるかによらず",
+      "rationale": "the parallel 〜か〜か structure requires the second か (負けるか); the source dropped it",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'によらず' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints the corrected form '勝つか負けるかによらず'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "によらず",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "英語(である)か英語でないによらず",
+      "replacement": "英語(である)か英語でないかによらず",
+      "rationale": "the XかXか pattern requires the second か (parallel to the sibling line 偶然(である)か偶然でないかによらず on the same card); the source dropped it.",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'によらず' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints '英語（である）か英語でないかによらず'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "ばかりして",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "借りでばかり",
+      "replacement": "借りてばかり",
+      "rationale": "the て-form base is 借りて (examples); 借りで is a dakuten slip (sibling headword variant sharing the same 接続 table; reviewer flagged てばかりはいられない/でばかりはいられない)",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'ばかりして' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints the corrected form '借りてばかり'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "べからざる",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "否定べからざる",
+      "replacement": "否定すべからざる",
+      "rationale": "す + べからざる = すべからざる (否定する→否定すべからざる); the す is dropped in the source",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'べからざる' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints the corrected form '否定すべからざる'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "べからず",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "否定べからざる",
+      "replacement": "否定すべからざる",
+      "rationale": "す + べからざる = すべからざる (否定する→否定すべからざる); the す is dropped in the source",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'べからず' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints the corrected form '否定すべからざる'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "また",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "飲むもまた",
+      "replacement": "飲むのもまた",
+      "rationale": "the nominalizer の is obligatory (飲むのもまた); the source dropped it",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'また' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints the corrected form '飲むのもまた'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "わけではない",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "It does mean that someone understands",
+      "replacement": "It does not mean that someone understands",
+      "rationale": "わけではない is negation; the gloss must read 'does not mean'; the source dropped 'not'",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'わけではない' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints the corrected form 'It does not mean that someone understands'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "をめぐって",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "をめぐって現状",
+      "replacement": "をめぐる現状",
+      "rationale": "prenominal をめぐる requires 〜をめぐる名詞 (をめぐる現状); をめぐって現状 is ungrammatical (mixes forms)",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'をめぐって' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints the corrected form 'をめぐる現状'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "をめぐる",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "をめぐって現状",
+      "replacement": "をめぐる現状",
+      "rationale": "prenominal をめぐる requires 〜をめぐる名詞 (をめぐる現状); をめぐって現状 is ungrammatical (mixes forms)",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id 'をめぐる' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints the corrected form 'をめぐる現状'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "仮に",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "仮にきれい{だ/だった}",
+      "replacement": "仮にきれい{な/だった}",
+      "rationale": "na-adj prenominal is な (きれいな場合); きれいだ場合 is ungrammatical",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id '仮に' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints '仮にきれい{な／だった}場合 (and 仮にきれい{だ／だった}と{したら／すれば}, where だ is right)'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "結果",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "(ii) Vinformal nonpast | 結果",
+      "replacement": "(ii) Vinformal past | 結果",
+      "rationale": "adverbial 〜結果 takes the past base; every example is past (話した結果, 相談した結果); the 接続 label wrongly says nonpast",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id '結果' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints '(ii) Vinf·past 結果'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "言うまでもない",
+      "field": "examples",
+      "op": "replace_all",
+      "anchor": "言うまでありません",
+      "replacement": "言うまでもありません",
+      "rationale": "the pattern requires も (headword 言うまでもない, and the structure line 言うまでも…); the example dropped it, yielding ungrammatical 言うまでありません.",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id '言うまでもない' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints the corrected form '言うまでもありません'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "言うまでもない",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "言うまで{なく/ない",
+      "replacement": "言うまでも{なく/ない",
+      "rationale": "言うまでもない requires も (言うまでも); the source dropped も",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id '言うまでもない' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints '(v) 言うまでも{なく / ない（ことだ）が}、S。'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
+    },
+    {
+      "source": "dojg",
+      "source_id": "言わば",
+      "field": "structure",
+      "op": "replace_all",
+      "anchor": "言わば国に誕生日",
+      "replacement": "言わば国の誕生日",
+      "rationale": "the genitive is の (国の誕生日); に is a typo",
+      "superseded_by": "DoJG edition upgrade to DOJG v2 (dojg-v2.0), 2026-11-28",
+      "reason": "Every dojg row with source_id '言わば' now carries DOJG v2's text (src/bugd/data/dojg_editions.json), which does not contain the anchor; v2 prints the corrected form '言わば国の誕生日'. The v1.01 defect is no longer shipped, so the fail-closed anchor would abort `make extract`."
     }
   ]
 }

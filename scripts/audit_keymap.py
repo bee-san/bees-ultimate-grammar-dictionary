@@ -12,7 +12,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, "src")
-from bugd.keymap import substance_hash  # noqa: E402
+from bugd.keymap import identity_hash  # noqa: E402
 from bugd.polarity import polarity  # noqa: E402
 
 payload = json.loads(pathlib.Path("data/merge/keymap.json").read_text(encoding="utf-8"))
@@ -156,14 +156,14 @@ for p in pathlib.Path("data/extracted").glob("*.json"):
     for x in d["points"]:
         pr = x["provenance"]
         if pr.get("aliasOf") or pr.get("syntheticLookupForm") or pr.get("entryShape") == "alias-redirect":
-            alias_ids.add((d["source"], x["source_id"], substance_hash(x)))
+            alias_ids.add((d["source"], x["source_id"], identity_hash(x)))
 substantive_ids = set()
 for p in pathlib.Path("data/extracted").glob("*.json"):
     d = json.loads(p.read_text(encoding="utf-8"))
     for x in d["points"]:
         pr = x["provenance"]
         if not (pr.get("aliasOf") or pr.get("syntheticLookupForm") or pr.get("entryShape") == "alias-redirect"):
-            substantive_ids.add((d["source"], x["source_id"], substance_hash(x)))
+            substantive_ids.add((d["source"], x["source_id"], identity_hash(x)))
 leaked = [
     (c["source"], c["sourceId"])
     for p in points.values()

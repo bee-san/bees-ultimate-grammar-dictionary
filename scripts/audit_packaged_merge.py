@@ -60,8 +60,19 @@ imabi_lookup_duplicates = {
         p["source"] == "imabi" and e["expression"] in p.get("provenance", {}).get("lookupExpressions", [])
         for p in e["contributions"])
 }
-check("every duplicated headword is an axis split or explicit IMABI lookup",
-      dupe_heads == axis_split | imabi_lookup_duplicates, True)
+# Popup indexing (`bugd.popup_lookup`) appends a lookup row for a source
+# record's own construction; it may share its spelling with the one original
+# unified entry, typically a redirect (`いかんだ`). Every other entry with that
+# spelling must consist of popup lookup rows only.
+unified_count = Counter(u["expression"] for u in unified)
+popup_lookup_duplicates = {
+    head for head in dupe_heads
+    if unified_count[head] == 1 and sum(
+        1 for e in projected if e["expression"] == head and not all(
+            "popupLookupRow" in (p.get("provenance") or {}) for p in e["contributions"])) == 1
+}
+check("every duplicated headword is an axis split, explicit IMABI lookup or popup lookup row",
+      dupe_heads == axis_split | imabi_lookup_duplicates | popup_lookup_duplicates, True)
 check("every indexed expression is packaged", set(headwords) == {e["expression"] for e in projected}, True)
 check("every unified expression is retained", {e["expression"] for e in unified} <= set(headwords), True)
 

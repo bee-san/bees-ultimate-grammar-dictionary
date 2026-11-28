@@ -24,6 +24,10 @@ with zipfile.ZipFile(ZIP) as zf:
 
 unified = [json.loads(line) for line in open("data/merge/unified.jsonl", encoding="utf-8")]
 by_head = {e[0]: e for e in entries[:len(unified)]}
+# What `make build` packs: the unified rows, in order, after popup indexing has
+# appended lookup rows (`bugd.popup_lookup`), e.g. bunpro:179 (N4) to `あまり`.
+projected = json.load(open("data/merged/corpus.json", encoding="utf-8"))
+packed_entry = {e["expression"]: e for e in projected["entries"][:len(unified)]}
 
 fail = []
 
@@ -85,6 +89,9 @@ for u in conflicts:
         for c in sense["contributions"]:
             if c.get("jlpt"):
                 expected.setdefault(c["sourceLabel"], set()).add(c["jlpt"])
+    for c in packed_entry[u["expression"]]["contributions"]:
+        if c.get("jlpt") and "popupLookupRow" in (c.get("provenance") or {}):
+            expected.setdefault(projected["sourceLabels"][c["source"]], set()).add(c["jlpt"])
 
     seen = {}
     for block in disclosures(card, []):

@@ -122,11 +122,11 @@ check("no redirect card lacks a crossref block", empty, [])
 # because that block is deliberately one line), so the disagreement is disclosed
 # where each source speaks: banks._source_level_block emits the source's own
 # level inside its own `sourceBlock`. UGD-08b landed that; `audit_packaged_jlpt.py`
-# proves it per entry across all 319 conflicts in the thirteen-source corpus.
+# proves it per entry across all 358 conflicts in the fifteen-source corpus.
 # Per-source levels stay attributed even where AIUEO adds another disagreement.
 
 conf = [u for u in unified if len(u.get("jlptLevels") or []) > 1]
-check("conflicting-level entries packaged", len(conf), 319)
+check("conflicting-level entries packaged", len(conf), 358)
 bad = []
 for u in conf:
     per_source = {
@@ -169,7 +169,7 @@ def _levels(node, out):
 check(
     "the compact block still shows exactly one JLPT badge",
     Counter(len(_levels(_compact_of(by_head[u["expression"]]), [])) for u in conf),
-    Counter({1: 319}),
+    Counter({1: 358}),
 )
 
 # tag bank still names every source

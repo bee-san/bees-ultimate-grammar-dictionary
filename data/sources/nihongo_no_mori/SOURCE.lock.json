@@ -1,0 +1,41 @@
+{
+  "source": "nihongo_no_mori",
+  "acquiredAt": "2026-11-28T09:18:47Z",
+  "note": "Local reviewed transcription handoff (exported 2026-11-17, received 2026-11-28) of the grammar chapters of 日本語の森『JLPT N1 この一冊で合格する』, 『JLPT N2 この1冊で合格する』 and 『JLPT N3 この一冊で合格する』 (https://nihongonomori.com/): 130 N1 + 135 N2 + 110 N3 = 375 entries, 1,125 examples. No public download; the files are committed. The handoff's manifest.json pins the other files and is checked at extraction. The page-excerpt PDFs it was transcribed from are not part of the lock.",
+  "files": {
+    "N1-reviewed-grammar.jsonl": {
+      "sha256": "7de22e3adf3ee4bde6ac9de605599ffa98c32853b7260a6690ab3d94d58639f1",
+      "byteCount": 1580624
+    },
+    "N2-reviewed-grammar.jsonl": {
+      "sha256": "88682b2247f572b4148f28e3ae57c23cc1722771f46cfc515ac4f3284caa63ff",
+      "byteCount": 1627369
+    },
+    "N3-reviewed-grammar.jsonl": {
+      "sha256": "1a16633faf272b913d4a7b608f85fb4537c98486a102bb45c1aa9e086d513b76",
+      "byteCount": 1224650
+    },
+    "README.txt": {
+      "sha256": "c1535acfcc25a4f1401a9f9e53fd6490cd87c2965680ba13796f2f7f48ef094a",
+      "byteCount": 3446
+    },
+    "manifest.json": {
+      "sha256": "c76b0bd61944147e45f9f5e6e65268c60fa822504402e548f95cea4ab50f3d98",
+      "byteCount": 1011
+    },
+    "source-notes.json": {
+      "sha256": "3c0877c43b12e3e20bc743aa1c78a51917c20d8dfe7fda21ca02509e295bcfb3",
+      "byteCount": 9761
+    }
+  },
+  "provenance": {
+    "publisher": "日本語の森 (Nihongo no Mori), https://nihongonomori.com/",
+    "books": {
+      "N1": "JLPT N1 この一冊で合格する",
+      "N2": "JLPT N2 この1冊で合格する",
+      "N3": "JLPT N3 この一冊で合格する"
+    },
+    "handoffExportDate": "2026-11-17",
+    "handoffArchive": "Bee-Mori-reviewed-handoff-20261128T091847Z-1-001.zip"
+  }
+}

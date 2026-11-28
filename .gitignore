@@ -32,6 +32,12 @@ SHA256SUMS
 # SOURCES.md): a local archive, a PyGlossary export, a one-off scrape, and
 # NINJAL's CC BY 4.0 database, whose repository is not reliably reachable.
 !/data/sources/kurabete/kurabete.zip
+!/data/sources/nihongo_no_mori/N1-reviewed-grammar.jsonl
+!/data/sources/nihongo_no_mori/N2-reviewed-grammar.jsonl
+!/data/sources/nihongo_no_mori/N3-reviewed-grammar.jsonl
+!/data/sources/nihongo_no_mori/source-notes.json
+!/data/sources/nihongo_no_mori/manifest.json
+!/data/sources/nihongo_no_mori/README.txt
 !/data/sources/hjgp_en/index.json
 !/data/sources/hjgp_en/term_bank_1.json
 !/data/sources/nihongo_net/index.json

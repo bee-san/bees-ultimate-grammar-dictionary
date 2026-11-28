@@ -560,6 +560,39 @@ def test_a_form_folded_into_a_differently_written_entry_still_redirects():
     assert redirect.redirect_basis == "folded"
 
 
+def test_a_publication_neutral_source_never_retargets_a_published_redirect():
+    """donna_toki's `かいもなく` declares `かいがあって`, which only nihongo_no_mori writes.
+
+    Before nihongo_no_mori, the declaration resolved to nothing and the redirect
+    folded into `かいあって`. Its new `かいがあって` entry may be added as a later
+    target, never take the first place or change the basis.
+    """
+    core = _row("nihongo_net", "A", "かいあって", meaning="Worth it")
+    folded = _row("nihongo_net", "B", "かいもなく", meaning="In vain")
+    declaring = _row("donna_toki", "C", "かいもなく", variants=["かいがあって"])
+    late = _row("nihongo_no_mori", "N2-104", "かいがあって", meaning="late",
+                provenance={"attachOnly": True})
+    rows = [("nihongo_net", core), ("nihongo_net", folded), ("donna_toki", declaring)]
+    points = [_point("かいあって", "かいあって", "かいあって", lookupForms=["かいあって", "かいもなく"])]
+    assignments = [("nihongo_net", core, "かいあって"), ("nihongo_net", folded, "かいあって"),
+                   ("donna_toki", declaring, "かいあって")]
+    labels = {"nihongo_net": "NET", "donna_toki": "どんなとき", "nihongo_no_mori": "森"}
+
+    def redirect(entries):
+        return next(e for e in entries if e.kind == KIND_REDIRECT and e.expression == "かいもなく")
+
+    before = redirect(unify(rows, _keymap(assignments, points), labels)[0])
+    after = redirect(unify(
+        [*rows, ("nihongo_no_mori", late)],
+        _keymap([*assignments, ("nihongo_no_mori", late, "かいがあって")],
+                [*points, _point("かいがあって", "かいがあって", "かいがあって")]),
+        labels,
+    )[0])
+    assert (before.redirect_targets, before.redirect_basis) == (("かいあって",), "folded")
+    assert after.redirect_targets == ("かいあって", "かいがあって")
+    assert after.redirect_basis == "folded"
+
+
 def test_a_kana_only_declared_target_resolves_through_a_unique_reading():
     """The producer's `aliasOf` is kana while entries are keyed on kanji.
 
@@ -762,25 +795,29 @@ def corpus():
 @requires_corpus
 def test_the_real_corpus_merges_into_the_expected_shape(corpus):
     rows, entries, stats = corpus
-    # Full fourteen-source corpus, including AIUEO, both HJGP editions and Kurabete.
+    # Full fifteen-source corpus, including AIUEO, both HJGP editions, Kurabete
+    # and Nihongo no Mori.
     # Pin per-source rows as well as totals so an import cannot mask lost data.
     # edewakaru: 1,248 v1.03 rows plus 153 picture-only v6 posts (2026.11.08).
     # imabi: 495 lessons, including lesson 535 ("About") since 2026.11.08.1.
+    # nihongo_no_mori (2026.11.28): 375 printed entries, attach-only. It adds 29
+    # point entries, 26 redirects (its own written forms) and 134 senses.
     from collections import Counter
     assert dict(Counter(source for source, _ in rows)) == {
         "aiueo": 761, "bunpou": 534, "bunpro": 964, "dojg": 535,
         "donna_toki": 1082, "edewakaru": 1401, "hjgp": 1245,
         "hjgp_en": 1049, "imabi": 495, "kurabete": 363, "nihongo_net": 505,
-        "nihongo_no_sensei": 1479, "ninjal_bunkei": 800, "yokubi": 132,
+        "nihongo_no_mori": 375, "nihongo_no_sensei": 1479, "ninjal_bunkei": 800,
+        "yokubi": 132,
     }
-    assert stats["corpus"]["sourceRows"] == 11345
-    assert stats["unified"]["pointEntries"] == 3714
-    assert stats["unified"]["redirectEntries"] == 2827
-    assert stats["unified"]["entries"] == 6541
-    assert stats["unified"]["senses"] == 5806
-    assert stats["unified"]["multiSenseEntries"] == 285
-    assert stats["unified"]["multiSourceEntries"] == 1552
-    assert len(stats["corpus"]["sources"]) == 14
+    assert stats["corpus"]["sourceRows"] == 11720
+    assert stats["unified"]["pointEntries"] == 3743
+    assert stats["unified"]["redirectEntries"] == 2853
+    assert stats["unified"]["entries"] == 6596
+    assert stats["unified"]["senses"] == 5940
+    assert stats["unified"]["multiSenseEntries"] == 288
+    assert stats["unified"]["multiSourceEntries"] == 1569
+    assert len(stats["corpus"]["sources"]) == 15
 
 
 @requires_corpus
@@ -916,7 +953,8 @@ def test_every_redirect_target_is_a_real_point_entry(corpus):
 def test_the_redirect_basis_breakdown_is_pinned(corpus):
     """Keep declared/folded/reading precedence pinned on the full corpus."""
     _, _, stats = corpus
-    assert stats["redirects"]["byBasis"] == {"declared": 855, "folded": 1965, "reading": 7}
+    # nihongo_no_mori's 26 redirects all fold into the entry holding the row.
+    assert stats["redirects"]["byBasis"] == {"declared": 855, "folded": 1991, "reading": 7}
     assert sum(stats["redirects"]["byBasis"].values()) == stats["unified"]["redirectEntries"]
     assert stats["redirects"]["unresolvedCount"] == 2
 
@@ -970,13 +1008,31 @@ def test_the_real_corpus_carries_no_ai_fields_and_no_media_but_keeps_both_channe
 def test_conflicting_jlpt_levels_survive_the_real_merge(corpus):
     _, entries, stats = corpus
     conflicting = [e for e in entries if len(e.jlpt_levels) > 1]
-    # Every source's own level remains visible, including AIUEO's differences.
-    assert len(conflicting) == stats["jlpt"]["entriesWithConflictingLevels"] == 319
+    # Every source's own level remains visible, including AIUEO's differences
+    # and the 39 nihongo_no_mori adds with its books' own levels.
+    assert len(conflicting) == stats["jlpt"]["entriesWithConflictingLevels"] == 358
     # Each one must keep >1 DISTINCT level attributed to different sources,
     # otherwise the entry-level set is decorative.
     for entry in conflicting:
         per_source = {(c.source, c.jlpt) for c in entry.contributions if c.jlpt}
         assert len({level for _, level in per_source}) > 1, entry.expression
+
+
+def _disagree(entry, without: set[str]) -> bool:
+    return len({c.jlpt for c in entry.contributions if c.jlpt and c.source not in without}) > 1
+
+
+@requires_corpus
+def test_nihongo_no_mori_adds_jlpt_conflicts_without_erasing_the_earlier_ones(corpus):
+    """The 319 -> 358 step is additive: without its rows, the 319 are unchanged."""
+    _, entries, _ = corpus
+    conflicting = [e for e in entries if len(e.jlpt_levels) > 1]
+    earlier = [e for e in conflicting if _disagree(e, {"nihongo_no_mori"})]
+    assert len(earlier) == 319
+    assert len(conflicting) - len(earlier) == 39
+    for entry in conflicting:
+        if entry not in earlier:
+            assert "nihongo_no_mori" in {c.source for c in entry.contributions if c.jlpt}, entry.expression
 
 
 @requires_corpus
@@ -989,12 +1045,10 @@ def test_bunpro_adds_jlpt_conflicts_without_erasing_the_pre_existing_ones(corpus
     disagree are exactly the pre-UGD-03 population.
     """
     _, entries, _ = corpus
-    conflicting = [e for e in entries if len(e.jlpt_levels) > 1]
-    without_bunpro = [
-        e
-        for e in conflicting
-        if len({c.jlpt for c in e.contributions if c.jlpt and c.source != "bunpro"}) > 1
-    ]
+    # The population Bunpro was added to predates nihongo_no_mori, whose own
+    # additive step is pinned separately below.
+    conflicting = [e for e in entries if _disagree(e, {"nihongo_no_mori"})]
+    without_bunpro = [e for e in conflicting if _disagree(e, {"nihongo_no_mori", "bunpro"})]
     assert len(without_bunpro) == 231
     assert len(conflicting) - len(without_bunpro) == 88
     # Every added conflict genuinely involves Bunpro disagreeing with a peer.

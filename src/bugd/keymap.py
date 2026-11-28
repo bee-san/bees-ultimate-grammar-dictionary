@@ -110,8 +110,32 @@ SOURCE_PRECEDENCE = (
 #: removed 4 published headwords (its own two `ないことはないが` patterns turned
 #: clean bijections into refused homograph fans, and its `や否や` broke the
 #: `やいなや` fold). They attach to the finished points instead; see
-#: `attach_late_rows`.
-ATTACH_ONLY_SOURCES = frozenset({"kurabete"})
+#: `attach_late_rows`. `nihongo_no_mori` (2026.11.28) is the second; its rows
+#: also carry `attachOnly`, so they render after the core rows of a point they
+#: join rather than renaming it.
+#:
+#: Listed in the order they were added: each attaches in its own pass, after
+#: the ones before it, so a later source can never move an earlier one's
+#: published placement. In one shared pass, a bucket holding one `kurabete` row
+#: and four `nihongo_no_mori` rows (`もの`) would have turned kurabete's joined
+#: row into a separate sense.
+ATTACH_ONLY_ORDER = ("kurabete", "nihongo_no_mori")
+ATTACH_ONLY_SOURCES = frozenset(ATTACH_ONLY_ORDER)
+
+#: Late sources added after the 2026.11.08.1 release. Like every attach-only
+#: source they never move a core row; beyond that, they must not change any
+#: lookup form or redirect an earlier release published, only add their own.
+#: Their printed alternatives (`はずがない / わけがない`) are lookup forms only in
+#: a bucket no other source fills, and a published redirect keeps resolving as
+#: it did before they existed (`bugd.unify.build_redirects`): they may append
+#: targets and credits to it, never change its first target or basis. kurabete
+#: and edewakaru's v6 rows predate the rule; their effects are published.
+PUBLICATION_NEUTRAL_SOURCES = frozenset({"nihongo_no_mori"})
+
+
+def is_publication_neutral(source: str) -> bool:
+    """True for a source that may add to, but never change, what was published."""
+    return source in PUBLICATION_NEUTRAL_SOURCES
 
 
 def is_attach_only(source: str, provenance: object) -> bool:
@@ -941,12 +965,32 @@ def attach_late_rows(
     reads back or modifies the core assignment, so existing points keep their
     contributors, canonical keys and expressions byte-for-byte.
     """
-    source_rows = [row for row in late_rows if row.row_id.source in ATTACH_ONLY_SOURCES]
     added_rows = [row for row in late_rows if row.row_id.source not in ATTACH_ONLY_SOURCES]
-    report = _attach_source_rows(source_rows, assignment, point_rows, buckets_of)
+    counts: collections.Counter[str] = collections.Counter()
+    separate: list[dict[str, object]] = []
+    by_source: dict[str, object] = {}
+    for source in ATTACH_ONLY_ORDER:
+        source_rows = [row for row in late_rows if row.row_id.source == source]
+        part = _attach_source_rows(source_rows, assignment, point_rows, buckets_of)
+        counts.update(part["counts"])
+        separate.extend(part["separateSenses"])
+        by_source[source] = part
+    report: dict[str, object] = {
+        "sources": list(ATTACH_ONLY_ORDER),
+        "rule": _ATTACH_SOURCE_RULE,
+        "counts": dict(sorted(counts.items())),
+        "separateSenses": separate,
+        "bySource": by_source,
+    }
     report["rows"] = len(late_rows)
     report["addedRows"] = _attach_added_rows(added_rows, assignment, point_rows, buckets_of, extra_forms or {})
     return report
+
+
+_ATTACH_SOURCE_RULE = (
+    "attach-only rows join a core point only when their bucket holds exactly "
+    "one core point and their source one row; otherwise they stay separate senses"
+)
 
 
 def _attach_source_rows(
@@ -955,10 +999,11 @@ def _attach_source_rows(
     point_rows: dict[str, list[Row]],
     buckets_of: dict[str, tuple[tuple[str, str], str]],
 ) -> dict[str, object]:
-    """Attach the rows of a whole late source.
+    """Attach the rows of ONE whole late source.
 
     A row joins an existing point only when its partition-scoped bucket resolves
-    to exactly ONE core point and its source has no other row in that bucket.
+    to exactly ONE existing point (a core point, or one an earlier late source
+    created) and its source has no other row in that bucket.
     Anything less certain becomes a point of its own: a new key when the bucket
     is empty, otherwise a source-labelled sense beside the existing ones (sharing
     their `bucketKey`, so the card still groups them).
@@ -1005,9 +1050,6 @@ def _attach_source_rows(
             separate.append({"canonicalKey": key, **row.row_id.as_dict()})
         outcome["separate"] += len(rows)
     return {
-        "sources": sorted(ATTACH_ONLY_SOURCES),
-        "rule": "attach-only rows join a core point only when their bucket holds exactly "
-        "one core point and their source one row; otherwise they stay separate senses",
         "counts": dict(sorted(outcome.items())),
         "separateSenses": separate,
     }
@@ -1152,9 +1194,19 @@ def _render_points(
     legitimately contain punctuation, and the axis prefix is also part of the key.
     Refusing a fold must not force the user to meet nineteen separate `ない` cards.
     """
+    def point_bucket(key: str) -> tuple[tuple[str, str], str]:
+        first = min(point_rows[key], key=_added_last)
+        return buckets_of.get(key, (first.axes, first.key))
+
+    buckets_with_others = {
+        point_bucket(key)
+        for key, rows in point_rows.items()
+        if any(not is_publication_neutral(row.row_id.source) for row in rows)
+    }
     rendered: list[dict[str, object]] = []
     for key in sorted(point_rows):
         rows = sorted(point_rows[key], key=_added_last)
+        shared_bucket = point_bucket(key) in buckets_with_others
         forms: list[str] = []
         for row in rows:
             form = row.expression.strip()
@@ -1164,6 +1216,13 @@ def _render_points(
             # are lookup forms of that record, rather than inferred Tier B
             # equivalences. Keep both raw and normalized spellings findable.
             # Comparative affirmative/negative headings stay separate above.
+            # A publication-neutral row was filed under its first alternative;
+            # its others may be published points of their own (nihongo_no_mori's
+            # `はずがない / わけがない` is filed under `はずがない`, and `わけがない` is
+            # its own point). In a bucket other sources fill, the entry would
+            # start answering for them, so they are not its lookup forms.
+            if shared_bucket and is_publication_neutral(row.row_id.source):
+                continue
             alternatives = lookup_keys(form)
             if len(alternatives) > 1 and not any(
                 is_polarity_flip(left, right) for left in alternatives for right in alternatives
@@ -1327,6 +1386,7 @@ __all__ = [
     "resolve_aliases",
     "substance_hash",
     "is_attach_only",
+    "is_publication_neutral",
     "variant_in_degree",
     "variant_keys",
 ]

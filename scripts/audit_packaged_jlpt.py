@@ -1,11 +1,12 @@
 """Verify the PACKAGED bytes now carry every source's own JLPT level.
 
 Reads the archive, not the renderer, so this proves what a user installs. For
-each of the 319 conflicting entries it walks the term-bank card and checks that
+each of the 358 conflicting entries it walks the term-bank card and checks that
 every (source, level) pair the DATASET attributes is visible inside that source's
 own disclosure -- and that the compact badge is still exactly one line.
 
-The thirteen-source corpus has 319 conflicting entries. Their per-source values
+The fifteen-source corpus has 358 conflicting entries (319 before Nihongo no
+Mori added its books' own levels). Their per-source values
 are preserved by the unified merge and must all be visible in the packaged card.
 
 """
@@ -70,7 +71,7 @@ def find_role(node, role, out):
 
 
 conflicts = [u for u in unified if len(u.get("jlptLevels") or []) > 1]
-check("conflicting-level entries in the dataset", len(conflicts), 319)
+check("conflicting-level entries in the dataset", len(conflicts), 358)
 
 incomplete = []
 compact_badge_counts = Counter()
@@ -100,7 +101,7 @@ for u in conflicts:
     compact_badge_counts[len(role_values(compact, "jlpt", []))] += 1
 
 check("every conflict shows each source's own level in that source's disclosure", incomplete[:5], [])
-check("compact badge cardinality across the 319 conflicts", dict(compact_badge_counts), {1: 319})
+check("compact badge cardinality across the 358 conflicts", dict(compact_badge_counts), {1: 358})
 
 visible = Counter()
 for u in conflicts:

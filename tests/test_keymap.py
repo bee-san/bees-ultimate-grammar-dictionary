@@ -24,6 +24,7 @@ import pytest
 
 from bugd.jsonio import MalformedPayload, dump_json
 from bugd.keymap import (
+    ATTACH_ONLY_ORDER,
     Row,
     alias_targets,
     build_keymap,
@@ -669,7 +670,7 @@ def test_malformed_keymap_payloads_fail_closed(payload: object) -> None:
 #: exactly which sources are missing.
 CORPUS_SOURCES = (
     "aiueo", "bunpou", "bunpro", "dojg", "donna_toki", "edewakaru",
-    "hjgp", "hjgp_en", "imabi", "nihongo_net", "nihongo_no_sensei",
+    "hjgp", "hjgp_en", "imabi", "nihongo_net", "nihongo_no_mori", "nihongo_no_sensei",
     "kurabete", "ninjal_bunkei", "yokubi",
 )
 
@@ -710,14 +711,19 @@ def test_corpus_counts_are_pinned(corpus: dict[str, object]) -> None:
     # edewakaru's 153 picture-only v6 rows (2026.11.08) are attach-only too:
     # +153 rows and substantive rows, +148 points. IMABI's lesson 535 ("About",
     # 2026.11.08.1) comes from extraction now, not a publication-time restore.
-    assert report["corpus"]["rows"] == 11345
+    # nihongo_no_mori (2026.11.28) is attach-only: +375 rows and substantive
+    # rows, +134 points (29 new, 105 separate senses; 241 rows joined a point).
+    assert report["corpus"]["rows"] == 11720
     assert report["corpus"]["declaredAliasRows"] == 1453
     assert report["corpus"]["duplicateRowsCollapsed"] == 224
-    assert report["corpus"]["substantiveRows"] == 9668
+    assert report["corpus"]["substantiveRows"] == 10043
     assert report["tierA"]["bijectiveBuckets"] == 1314
     assert report["tierA"]["refusedCollisionBuckets"] == 221
     assert report["tierB"]["accepted"] == 39
-    assert len(corpus["points"]) == 5806
+    assert len(corpus["points"]) == 5940
+    by_source = report["attachOnly"]["bySource"]
+    assert by_source["kurabete"]["counts"] == {"joined": 222, "new": 49, "separate": 92}
+    assert by_source["nihongo_no_mori"]["counts"] == {"joined": 241, "new": 29, "separate": 105}
 
 
 @pytestmark_corpus
@@ -972,6 +978,67 @@ def test_attach_only_rows_never_change_the_core_clustering() -> None:
     assert core_assignments(before)[("hjgp", "3")] not in (late_keys["11"], late_keys["12"])
     assert late_keys["13"] == "新しい"
     assert after["report"]["attachOnly"]["counts"] == {"joined": 1, "new": 1, "separate": 2}
+
+
+def test_a_later_attach_only_source_never_moves_an_earlier_ones_rows() -> None:
+    """Each late source attaches in its own pass, in the order they were added.
+
+    In one shared pass, kurabete's single `もの` row and nihongo_no_mori's two
+    would make three late rows in one bucket, and kurabete's row would turn
+    from a joined contribution into a separate sense.
+    """
+    core = {"dojg": [record("1", "もの", meaning="core")]}
+    kurabete = [record("7", "もの", meaning="kurabete")]
+    mori = [
+        record("N2-01", "もの", meaning="one", provenance={"attachOnly": True}),
+        record("N2-02", "もの", meaning="two", provenance={"attachOnly": True}),
+    ]
+    before = build_keymap_from(**core, kurabete=kurabete)
+    after = build_keymap_from(**core, kurabete=kurabete, nihongo_no_mori=mori)
+
+    def keys(payload, source):
+        return {a["sourceId"]: a["canonicalKey"] for a in payload["assignments"] if a["source"] == source}
+
+    assert keys(after, "kurabete") == keys(before, "kurabete") == {"7": "もの"}
+    assert keys(after, "dojg") == keys(before, "dojg")
+    assert sorted(keys(after, "nihongo_no_mori").values()) == ["もの#nihongo_no_mori1", "もの#nihongo_no_mori2"]
+    report = after["report"]["attachOnly"]
+    assert report["sources"] == list(ATTACH_ONLY_ORDER)
+    assert report["bySource"]["kurabete"]["counts"] == {"joined": 1}
+    assert report["bySource"]["nihongo_no_mori"]["counts"] == {"separate": 2}
+
+
+def test_a_publication_neutral_row_adds_no_alternatives_to_a_shared_bucket() -> None:
+    """`はずがない / わけがない` is filed under `はずがない`; `わけがない` stays its own point."""
+    core = {
+        "dojg": [record("1", "はずがない", meaning="hazu")],
+        "hjgp": [record("2", "わけがない", meaning="wake")],
+    }
+    mori = [
+        record("N3-33", "はずがない / わけがない", reading=None, meaning="both", provenance={"attachOnly": True}),
+        record("N9-01", "てならない / てたまらない", reading=None, meaning="new", provenance={"attachOnly": True}),
+    ]
+    before = build_keymap_from(**core)
+    after = build_keymap_from(**core, nihongo_no_mori=mori)
+    points = {p["canonicalKey"]: p for p in after["points"]}
+    old = {p["canonicalKey"]: p for p in before["points"]}
+    assert points["はずがない"]["expression"] == old["はずがない"]["expression"]
+    assert "わけがない" not in points["はずがない"]["lookupForms"]
+    assert points["はずがない"]["lookupForms"] == [*old["はずがない"]["lookupForms"], "はずがない / わけがない"]
+    assert points["わけがない"]["lookupForms"] == old["わけがない"]["lookupForms"]
+    # A bucket no other source fills keeps the printed alternatives findable.
+    assert "てたまらない" in points["てならない"]["lookupForms"]
+
+
+def test_attach_only_rows_name_no_point_they_join() -> None:
+    """A late row with an ASCII id still sorts after the core rows of its point."""
+    core = {"ninjal_bunkei": [record("あげく", "〜あげく", meaning="core")]}
+    mori = [record("N2-46", "あげく", meaning="late", provenance={"attachOnly": True})]
+    before = build_keymap_from(**core)
+    after = build_keymap_from(**core, nihongo_no_mori=mori)
+    point = next(p for p in after["points"] if p["canonicalKey"] == "あげく")
+    assert point["expression"] == next(p for p in before["points"] if p["canonicalKey"] == "あげく")["expression"]
+    assert [c["source"] for c in point["contributors"]] == ["ninjal_bunkei", "nihongo_no_mori"]
 
 
 # --------------------------------------------------------------------------

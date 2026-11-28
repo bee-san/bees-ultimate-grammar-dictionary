@@ -100,6 +100,7 @@ _SOURCE_EXPLANATION_LANG: dict[str, str] = {
     "hjgp": "ja",
     "kurabete": "ja",
     "nihongo_net": "ja",
+    "nihongo_no_mori": "ja",
     "nihongo_no_sensei": "ja",
     "ninjal_bunkei": "ja",
 }

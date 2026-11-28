@@ -1,0 +1,244 @@
+[
+  {
+    "location": {
+      "source_level": "N2",
+      "excerpt_physical_page": 119,
+      "full_book_physical_page": 279,
+      "printed_page_label": "278"
+    },
+    "kind": "index_title_number_conflict",
+    "note": "Index に沿った → に沿って prints 70; the matching teaching heading is numbered 71. Preserve both claims and leave the intended target uncertain.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N2",
+      "excerpt_physical_page": 120,
+      "full_book_physical_page": 280,
+      "printed_page_label": "279"
+    },
+    "kind": "index_title_number_conflict",
+    "note": "Index もん → もの① prints 121; the matching heading text is entry 1. Do not silently replace the printed number.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N2",
+      "excerpt_physical_page": 120,
+      "full_book_physical_page": 280,
+      "printed_page_label": "279"
+    },
+    "kind": "index_page_reference_conflict",
+    "note": "The same index row prints 160p while entry 121 appears on printed page 258. Preserve the conflicting source claims.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N3",
+      "excerpt_physical_page": 104,
+      "full_book_physical_page": 225,
+      "printed_page_label": "222"
+    },
+    "kind": "index_page_reference_conflict",
+    "note": "Index ご〜申し上げる prints entry 102 and 213p; entry 102 appears on printed page 212. Preserve the printed claims and candidate link.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N1",
+      "excerpt_physical_page": 100,
+      "full_book_physical_page": 261,
+      "printed_page_label": "259"
+    },
+    "kind": "printed_option_number_anomaly",
+    "note": "The visible options are labelled 1, 2, 2, 4. Keep positional option order separate from the duplicate printed label; do not infer a correction.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N3",
+      "excerpt_physical_page": 105,
+      "full_book_physical_page": 226,
+      "printed_page_label": "223"
+    },
+    "kind": "index_title_number_conflict",
+    "note": "Index に比べて family prints 43 while the matching teaching heading is 47. Preserve both identities; intended index association remains uncertain.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N3",
+      "excerpt_physical_page": 105,
+      "full_book_physical_page": 226,
+      "printed_page_label": "223"
+    },
+    "kind": "index_page_reference_conflict",
+    "note": "Index row prints 160p while the printed-number target 43 is on 159. Preserve both claims; do not turn text-match candidates into corrections.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N3",
+      "excerpt_physical_page": 105,
+      "full_book_physical_page": 226,
+      "printed_page_label": "223"
+    },
+    "kind": "index_title_number_conflict",
+    "note": "Index に比べて family prints 43 while the matching teaching heading is 47. Preserve both identities; intended index association remains uncertain.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N3",
+      "excerpt_physical_page": 105,
+      "full_book_physical_page": 226,
+      "printed_page_label": "223"
+    },
+    "kind": "index_page_reference_conflict",
+    "note": "Index row prints 160p while the printed-number target 43 is on 159. Preserve both claims; do not turn text-match candidates into corrections.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N3",
+      "excerpt_physical_page": 106,
+      "full_book_physical_page": 227,
+      "printed_page_label": "224"
+    },
+    "kind": "index_title_number_conflict",
+    "note": "Index に比べて family prints 43 while the matching teaching heading is 47. Preserve both identities; intended index association remains uncertain.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N3",
+      "excerpt_physical_page": 106,
+      "full_book_physical_page": 227,
+      "printed_page_label": "224"
+    },
+    "kind": "index_page_reference_conflict",
+    "note": "Index row prints 160p while the printed-number target 43 is on 159. Preserve both claims; do not turn text-match candidates into corrections.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N3",
+      "excerpt_physical_page": 106,
+      "full_book_physical_page": 227,
+      "printed_page_label": "224"
+    },
+    "kind": "index_title_number_conflict",
+    "note": "Index に比べて family prints 43 while the matching teaching heading is 47. Preserve both identities; intended index association remains uncertain.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N3",
+      "excerpt_physical_page": 106,
+      "full_book_physical_page": 227,
+      "printed_page_label": "224"
+    },
+    "kind": "index_page_reference_conflict",
+    "note": "Index row prints 160p while the printed-number target 43 is on 159. Preserve both claims; do not turn text-match candidates into corrections.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N1",
+      "excerpt_physical_page": 26,
+      "full_book_physical_page": 187,
+      "printed_page_label": "185"
+    },
+    "kind": "entry_number_not_found_in_index",
+    "note": "Teaching heading and full source index were inspected. This printed entry number is absent from the index; retain the teaching entry. Whether this is an omission or an erroneous index reference is unresolved.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N1",
+      "excerpt_physical_page": 43,
+      "full_book_physical_page": 204,
+      "printed_page_label": "202"
+    },
+    "kind": "entry_number_not_found_in_index",
+    "note": "Teaching heading and full source index were inspected. This printed entry number is absent from the index; retain the teaching entry. Whether this is an omission or an erroneous index reference is unresolved.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N1",
+      "excerpt_physical_page": 44,
+      "full_book_physical_page": 205,
+      "printed_page_label": "203"
+    },
+    "kind": "entry_number_not_found_in_index",
+    "note": "Teaching heading and full source index were inspected. This printed entry number is absent from the index; retain the teaching entry. Whether this is an omission or an erroneous index reference is unresolved.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N1",
+      "excerpt_physical_page": 50,
+      "full_book_physical_page": 211,
+      "printed_page_label": "209"
+    },
+    "kind": "entry_number_not_found_in_index",
+    "note": "Teaching heading and full source index were inspected. This printed entry number is absent from the index; retain the teaching entry. Whether this is an omission or an erroneous index reference is unresolved.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N1",
+      "excerpt_physical_page": 69,
+      "full_book_physical_page": 230,
+      "printed_page_label": "228"
+    },
+    "kind": "entry_number_not_found_in_index",
+    "note": "Teaching heading and full source index were inspected. This printed entry number is absent from the index; retain the teaching entry. Whether this is an omission or an erroneous index reference is unresolved.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N1",
+      "excerpt_physical_page": 69,
+      "full_book_physical_page": 230,
+      "printed_page_label": "228"
+    },
+    "kind": "entry_number_not_found_in_index",
+    "note": "Teaching heading and full source index were inspected. This printed entry number is absent from the index; retain the teaching entry. Whether this is an omission or an erroneous index reference is unresolved.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N1",
+      "excerpt_physical_page": 98,
+      "full_book_physical_page": 259,
+      "printed_page_label": "257"
+    },
+    "kind": "entry_number_not_found_in_index",
+    "note": "Teaching heading and full source index were inspected. This printed entry number is absent from the index; retain the teaching entry. Whether this is an omission or an erroneous index reference is unresolved.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N1",
+      "excerpt_physical_page": 99,
+      "full_book_physical_page": 260,
+      "printed_page_label": "258"
+    },
+    "kind": "entry_number_not_found_in_index",
+    "note": "Teaching heading and full source index were inspected. This printed entry number is absent from the index; retain the teaching entry. Whether this is an omission or an erroneous index reference is unresolved.",
+    "uncertainty_retained": true
+  },
+  {
+    "location": {
+      "source_level": "N3",
+      "excerpt_physical_page": 42,
+      "full_book_physical_page": 163,
+      "printed_page_label": "160"
+    },
+    "kind": "entry_number_not_found_in_index",
+    "note": "Teaching heading and full source index were inspected. This printed entry number is absent from the index; retain the teaching entry. Whether this is an omission or an erroneous index reference is unresolved.",
+    "uncertainty_retained": true
+  }
+]

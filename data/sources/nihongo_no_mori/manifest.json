@@ -1,0 +1,34 @@
+{
+  "source": "Nihongo no Mori grammar excerpts",
+  "export_date": "2026-11-17",
+  "entry_counts": {
+    "N1": 130,
+    "N2": 135,
+    "N3": 110
+  },
+  "examples": 1125,
+  "retained_source_notes": 22,
+  "internal_project_ids_included": false,
+  "files": {
+    "N1-reviewed-grammar.jsonl": {
+      "bytes": 1580624,
+      "sha256": "7de22e3adf3ee4bde6ac9de605599ffa98c32853b7260a6690ab3d94d58639f1"
+    },
+    "N2-reviewed-grammar.jsonl": {
+      "bytes": 1627369,
+      "sha256": "88682b2247f572b4148f28e3ae57c23cc1722771f46cfc515ac4f3284caa63ff"
+    },
+    "N3-reviewed-grammar.jsonl": {
+      "bytes": 1224650,
+      "sha256": "1a16633faf272b913d4a7b608f85fb4537c98486a102bb45c1aa9e086d513b76"
+    },
+    "README.txt": {
+      "bytes": 3446,
+      "sha256": "c1535acfcc25a4f1401a9f9e53fd6490cd87c2965680ba13796f2f7f48ef094a"
+    },
+    "source-notes.json": {
+      "bytes": 9761,
+      "sha256": "3c0877c43b12e3e20bc743aa1c78a51917c20d8dfe7fda21ca02509e295bcfb3"
+    }
+  }
+}

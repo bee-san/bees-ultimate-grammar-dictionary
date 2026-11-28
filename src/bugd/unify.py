@@ -72,7 +72,13 @@ from collections import Counter, defaultdict
 
 from .jsonio import MalformedPayload, content_hash, dump_json, load_json
 from .reading_corrections import ReadingCorrection, StaleCorrection
-from .keymap import alias_targets, is_attach_only, is_declared_alias, substance_hash
+from .keymap import (
+    alias_targets,
+    is_attach_only,
+    is_declared_alias,
+    is_publication_neutral,
+    substance_hash,
+)
 from .model import JLPT_LEVELS, Example, GrammarPoint, row_uid_matches
 from .normalize import PLACEHOLDER_TILDES
 
@@ -847,6 +853,68 @@ def _added_later(record: dict[str, object]) -> bool:
     return isinstance(provenance, dict) and provenance.get("attachOnly") is True
 
 
+def _redirect_index(
+    entries: list[UnifiedEntry],
+    *,
+    neutral: bool = False,
+    neutral_forms: frozenset[str] | set[str] = frozenset(),
+) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    """Entries by lookup form and by contribution reading, for redirect resolution.
+
+    With `neutral`, contributions of publication-neutral sources and the lookup
+    forms only they write are left out, so the index is the one earlier
+    releases resolved against.
+    """
+    by_form: dict[str, set[str]] = defaultdict(set)
+    by_reading: dict[str, set[str]] = defaultdict(set)
+    for entry in entries:
+        for form in entry.lookup_forms:
+            if neutral and form in neutral_forms and form != entry.expression:
+                continue
+            by_form[form].add(entry.expression)
+        for contribution in entry.contributions:
+            if neutral and is_publication_neutral(contribution.source):
+                continue
+            if contribution.reading:
+                by_reading[contribution.reading].add(entry.expression)
+    return by_form, by_reading
+
+
+def _resolve_redirect(
+    form: str,
+    members: list[tuple[str, dict[str, object]]],
+    by_form: dict[str, set[str]],
+    by_reading: dict[str, set[str]],
+) -> tuple[tuple[list[str], str] | None, list[str], set[str]]:
+    """`((targets, basis) or None, declared targets, reading candidates)` for one form."""
+    declared: list[str] = []
+    for source, record in members:
+        for target in alias_targets(record):
+            if target != form and target not in declared:
+                declared.append(target)
+
+    targets: list[str] = []
+    # 1. declared target that resolves to a real entry
+    for target in declared:
+        for expression in sorted(by_form.get(target, ())):
+            if expression not in targets:
+                targets.append(expression)
+    if targets:
+        return (targets, "declared"), declared, set()
+    # 2. this form's own rows were folded into a differently-written entry
+    folded = sorted({expression for expression in by_form.get(form, ()) if expression != form})
+    if folded:
+        return (folded, "folded"), declared, set()
+    # 3. a kana-only declared target, resolved through readings and accepted
+    #    only when it is unambiguous.
+    candidates: set[str] = set()
+    for target in declared:
+        candidates |= by_reading.get(target, set())
+    if len(candidates) == 1:
+        return (sorted(candidates), "reading"), declared, candidates
+    return None, declared, candidates
+
+
 def build_redirects(
     rows: list[tuple[str, dict[str, object]]],
     entries: list[UnifiedEntry],
@@ -876,20 +944,31 @@ def build_redirects(
     attached to a guess.
     """
     by_expression: dict[str, UnifiedEntry] = {}
-    by_form: dict[str, set[str]] = defaultdict(set)
-    by_reading: dict[str, set[str]] = defaultdict(set)
     for entry in entries:
         by_expression.setdefault(entry.expression, entry)
-        for form in entry.lookup_forms:
-            by_form[form].add(entry.expression)
-        for contribution in entry.contributions:
-            if contribution.reading:
-                by_reading[contribution.reading].add(entry.expression)
 
     # Every written form the corpus ships, with the rows that write it.
     forms: dict[str, list[tuple[str, dict[str, object]]]] = defaultdict(list)
     for source, record in rows:
         forms[str(record["expression"])].append((source, record))
+
+    # Publication-neutral sources (`bugd.keymap.PUBLICATION_NEUTRAL_SOURCES`)
+    # must not change which entry an already published redirect leads to: their
+    # new points would otherwise satisfy a declared target that resolved to
+    # nothing before (donna_toki's `かいもなく` declares `かいがあって`, a point only
+    # nihongo_no_mori writes). So every form is resolved twice: against the
+    # corpus without them, exactly as earlier releases did, and against the
+    # whole corpus. The first resolution leads; the second only appends.
+    neutral_forms = {
+        str(record["expression"]) for source, record in rows if is_publication_neutral(source)
+    } - {str(record["expression"]) for source, record in rows if not is_publication_neutral(source)}
+    everything = _redirect_index(entries)
+    published = _redirect_index(
+        [entry for entry in entries
+         if any(not is_publication_neutral(c.source) for c in entry.contributions)],
+        neutral=True,
+        neutral_forms=neutral_forms,
+    )
 
     redirects: list[UnifiedEntry] = []
     basis_counts: Counter[str] = Counter()
@@ -903,52 +982,25 @@ def build_redirects(
         # first, nor the source it credits (edewakaru's v6 `拍子で` row would
         # otherwise retarget and relabel the `拍子で` redirect).
         members = sorted(forms[form], key=lambda member: _added_later(member[1]))
-        declared: list[str] = []
-        for source, record in members:
-            for target in alias_targets(record):
-                if target != form and target not in declared:
-                    declared.append(target)
-
-        targets: list[str] = []
-        basis = ""
-        # 1. declared target that resolves to a real entry
-        for target in declared:
-            for expression in sorted(by_form.get(target, ())):
-                if expression not in targets:
-                    targets.append(expression)
-        if targets:
-            basis = "declared"
+        resolved, declared, candidates = _resolve_redirect(form, members, *everything)
+        earlier = [member for member in members if not is_publication_neutral(member[0])]
+        first = _resolve_redirect(form, earlier, *published)[0] if earlier else None
+        if first is not None:
+            targets = list(first[0])
+            targets += [target for target in (resolved[0] if resolved else ()) if target not in targets]
+            basis = first[1]
+        elif resolved is not None:
+            targets, basis = list(resolved[0]), resolved[1]
         else:
-            # 2. this form's own rows were folded into a differently-written entry
-            folded = sorted(
+            unresolved.append(
                 {
-                    expression
-                    for expression in by_form.get(form, ())
-                    if expression != form
+                    "expression": form,
+                    "declaredTargets": declared,
+                    "readingCandidates": sorted(candidates),
+                    "sources": sorted({source for source, _ in members}),
                 }
             )
-            if folded:
-                targets = folded
-                basis = "folded"
-            else:
-                # 3. a kana-only declared target, resolved through readings and
-                #    accepted only when it is unambiguous.
-                candidates: set[str] = set()
-                for target in declared:
-                    candidates |= by_reading.get(target, set())
-                if len(candidates) == 1:
-                    targets = sorted(candidates)
-                    basis = "reading"
-                else:
-                    unresolved.append(
-                        {
-                            "expression": form,
-                            "declaredTargets": declared,
-                            "readingCandidates": sorted(candidates),
-                            "sources": sorted({source for source, _ in members}),
-                        }
-                    )
-                    continue
+            continue
 
         basis_counts[basis] += 1
         redirect_sources = sorted({source for source, record in members if not _added_later(record)})

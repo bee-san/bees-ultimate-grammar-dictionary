@@ -20,6 +20,7 @@ from bugd.sources.nihongo_no_mori import (
     NOTES_FILE,
     README_FILE,
     NihongoNoMoriExtractor,
+    _per_kanji,
     parse_entry,
     parse_handoff,
 )
@@ -179,7 +180,7 @@ def test_page_wraps_are_joined_and_dialogue_turns_kept(points):
     assert wrapped == "仲間を信じればこそ、チームワークが生まれ試合にも勝つことができるというものだ。"
     dialogue = points["N3-95"].examples[0]
     assert dialogue.japanese.split("\n")[1].startswith("吉田「はい。")
-    assert "？」<br><ruby>吉田<rt>よしだ</rt></ruby>「はい。" in dialogue.japanese_html
+    assert "？」<br><ruby>吉<rt>よし</rt></ruby><ruby>田<rt>だ</rt></ruby>「はい。" in dialogue.japanese_html
     assert sum(e.japanese.count("\n") for p in points.values() for e in p.examples) == 18
 
 
@@ -210,7 +211,7 @@ def test_highlights_quote_their_sentence(points):
 
 def test_furigana_attach_to_their_kanji_and_never_change_the_sentence(points, result):
     first = points["N3-01"].examples[0].japanese_html
-    assert "<ruby>結果<rt>けっか</rt></ruby>が<ruby>悪<rt>わる</rt></ruby>かった" in first
+    assert "<ruby>結<rt>けっ</rt></ruby><ruby>果<rt>か</rt></ruby>が<ruby>悪<rt>わる</rt></ruby>かった" in first
     for point in points.values():
         for example in point.examples:
             if example.japanese_html is not None:
@@ -218,8 +219,28 @@ def test_furigana_attach_to_their_kanji_and_never_change_the_sentence(points, re
     # Jukujikun under a reading box that covers exactly the word.
     assert "<ruby>息子<rt>むすこ</rt></ruby>" in "".join(
         e.japanese_html or "" for p in points.values() for e in p.examples)
-    assert result.stats["furigana"] == {"resolved": 5945, "unresolved": 12, "overlapping": 0}
+    assert result.stats["furigana"] == {"resolved": 5941, "unresolved": 16, "overlapping": 0}
+    assert result.stats["standaloneWords"] == 25
     assert result.stats["examplesWithFurigana"] == 1124
+
+
+def test_a_box_over_two_words_is_divided_per_kanji_and_known_word():
+    """The book's ゆかいきわ over `愉快極` and きょうべんきょう over `今日勉強` were one box each."""
+    words = {"今日": frozenset({"きょう"})}
+    assert _per_kanji("不愉快極", 1, 4, "ゆかいきわ", words) == [(1, 2, "ゆ"), (2, 3, "かい"), (3, 4, "きわ")]
+    assert _per_kanji("今日勉強", 0, 4, "きょうべんきょう", words) == [
+        (0, 2, "きょう"), (2, 3, "べん"), (3, 4, "きょう")]
+    # A known word is not divided into itself, and jukujikun stay whole.
+    assert _per_kanji("今日", 0, 2, "きょう", words) == [(0, 2, "きょう")]
+    assert _per_kanji("大人", 0, 2, "おとな", words) == [(0, 2, "おとな")]
+
+
+def test_points_html_has_no_merged_or_number_readings(points):
+    html_all = "".join(e.japanese_html or "" for p in points.values() for e in p.examples)
+    for wrong in ("<ruby>愉快極<rt>", "<ruby>今日勉強<rt>", "<rt>とおかかん</rt>", "<rt>ケーだいがく</rt>",
+                  "<rt>みっか</rt>", "<rt>はたち</rt>"):
+        assert wrong not in html_all
+    assert "<ruby>今日<rt>きょう</rt></ruby><ruby>勉<rt>べん</rt></ruby>" in html_all
 
 
 def test_an_unclear_reading_box_gets_no_furigana():

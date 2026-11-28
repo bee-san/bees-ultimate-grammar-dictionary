@@ -57,6 +57,15 @@ to a kanji run that `bugd.readings.is_exact_reading` accepts for it, or to a
 whole kanji word (a run with no kanji on either side) when it is the only one
 the box touches, which covers jukujikun such as 今日/きょう. Anything else is
 left without furigana rather than guessed; the surface text is unaffected.
+The book's furigana over neighbouring words can merge into one box (ゆかいきわ
+over `愉快極`, きょうべんきょう over `今日勉強`), so a reading over several kanji
+is divided whenever exactly one division fits: each piece is one kanji with a
+reading the same gate accepts, or a word the books print as a whole-word reading
+on its own elsewhere (今日/きょう), which no smaller pieces divide
+(愉/ゆ 快/かい 極/きわ; 今日/きょう 勉/べん 強/きょう). Otherwise it stays over
+the whole run. The whole-word rule is not applied when the box also covers a
+digit or Latin letter beside the run (とおかかん over `10日間`, ケーだいがく over
+`K大学`): its reading then includes them.
 Prose fields keep no furigana: the cards and pages render them as plain text.
 
 Everything else is validated: unknown keys, field statuses, emphasis kinds,
@@ -166,6 +175,7 @@ _FORMATION_BOXES = {
 
 _KANJI = re.compile(r"[㐀-䶿一-鿿豈-﫿々〆ヶ]")
 _KANA_READING = re.compile(r"[ぁ-ゖァ-ヺー]+")
+_ALPHANUMERIC = re.compile(r"[0-9A-Za-z０-９Ａ-Ｚａ-ｚ]")
 _LEADING_TILDE = re.compile(r"(^|[/／・]\s*)[〜～~]+")
 _HONORIFIC_PAIR = re.compile(r"^お\s*/\s*ご(?=[〜～])(.+)$")
 _SPACES = re.compile(r"[ 　]+")
@@ -290,9 +300,68 @@ def _resolve_ruby(text: str, positions: list[int], reading: str) -> tuple[int, i
         start, end = runs[0]
         whole_word = (start == 0 or not _KANJI.match(text[start - 1])) and (
             end == len(text) or not _KANJI.match(text[end]))
-        if whole_word:
+        # A box over `10日間` or `K大学` reads the digits or letters too.
+        beside = {start - 1, end} & touched
+        if whole_word and not any(_ALPHANUMERIC.match(text[p]) for p in beside if 0 <= p < len(text)):
             return start, end
     return None
+
+
+def _divisions(text: str, start: int, end: int, reading: str,
+               words: dict[str, frozenset[str]]) -> list[list[tuple[int, int, str]]]:
+    """Every way to read `text[start:end]` as kanji and known words, in order."""
+    if start == end:
+        return [[]] if not reading else []
+    found = []
+    for size in range(1, end - start + 1):
+        base = text[start:start + size]
+        readings = ({reading[:cut] for cut in range(1, len(reading) + 1)
+                     if is_exact_reading(base, reading[:cut])} if size == 1
+                    else {known for known in words.get(base, ()) if reading.startswith(known)})
+        for part in sorted(readings):
+            for rest in _divisions(text, start + size, end, reading[len(part):], words):
+                found.append([(start, start + size, part), *rest])
+    return found
+
+
+def _per_kanji(text: str, start: int, end: int, reading: str,
+               words: dict[str, frozenset[str]]) -> list[tuple[int, int, str]]:
+    """The reading divided over its kanji and known words when exactly one division fits."""
+    if end - start > 1 and all(_KANJI.match(character) for character in text[start:end]):
+        smaller = {base: known - {reading} if base == text[start:end] else known for base, known in words.items()}
+        found = _divisions(text, start, end, reading, smaller)
+        if len(found) == 1:
+            return found[0]
+    return [(start, end, reading)]
+
+
+def standalone_words(files: dict[str, bytes]) -> dict[str, frozenset[str]]:
+    """Multi-kanji words the books print a whole-word reading over, on their own.
+
+    These are readings no per-kanji division explains (今日/きょう, 息子/むすこ).
+    A merged box (今日勉強/きょうべんきょう) is excluded because known words and
+    kanji divide it.
+    """
+    candidates: dict[str, set[str]] = {}
+    for name in LEVEL_FILES.values():
+        for line in files[name].decode("utf-8").split("\n"):
+            if not line.strip():
+                continue
+            for item in json.loads(line)["examples"]:
+                for block in _blocks("standalone words", item, _EMPHASIS["examples"]):
+                    for positions, reading in block.rubies:
+                        span = _resolve_ruby(block.text, positions, reading)
+                        if span and span[1] - span[0] > 1:
+                            base = block.text[span[0]:span[1]]
+                            if not _divisions(block.text, span[0], span[1], reading, {}):
+                                candidates.setdefault(base, set()).add(reading)
+    words = {base: frozenset(known) for base, known in candidates.items()}
+    return {
+        base: frozenset(reading for reading in known
+                        if not _divisions(base, 0, len(base), reading,
+                                          {b: k - {reading} if b == base else k for b, k in words.items()}))
+        for base, known in sorted(words.items())
+    }
 
 
 def _furigana(block: _Block, counts: dict[str, int]) -> list[tuple[int, int, str]]:
@@ -342,7 +411,8 @@ def _prose(where: str, items: list[dict], field: str) -> list[str]:
     return rendered
 
 
-def _example(where: str, item: dict, box: dict | None, counts: dict[str, int]) -> tuple[Example, list[str]]:
+def _example(where: str, item: dict, box: dict | None, counts: dict[str, int],
+             words: dict[str, frozenset[str]]) -> tuple[Example, list[str]]:
     blocks = _blocks(where, item, _EMPHASIS["examples"])
     extra: list[str] = []
     if box is not None:
@@ -367,7 +437,7 @@ def _example(where: str, item: dict, box: dict | None, counts: dict[str, int]) -
         furigana = _furigana(block, counts)
         any_ruby = any_ruby or bool(furigana)
         cursor = 0
-        for start, end, reading in furigana:
+        for start, end, reading in (piece for group in furigana for piece in _per_kanji(block.text, *group, words)):
             markup.append(html.escape(block.text[cursor:start], quote=False))
             markup.append(f"<ruby>{html.escape(block.text[start:end], quote=False)}<rt>{reading}</rt></ruby>")
             cursor = end
@@ -464,7 +534,8 @@ def _note_key(note: dict) -> str:
     return json.dumps(note, ensure_ascii=False, sort_keys=True)
 
 
-def parse_entry(level: str, entry: dict, counts: dict[str, int]) -> GrammarPoint:
+def parse_entry(level: str, entry: dict, counts: dict[str, int],
+                words: dict[str, frozenset[str]] | None = None) -> GrammarPoint:
     where = f"{level}-{entry.get('printed_number')}"
     _check_keys(where, entry, _ENTRY_KEYS, _ENTRY_KEYS - _OPTIONAL_ENTRY_KEYS)
     if entry["source_level"] != level or entry["source"] != HANDOFF_SOURCE:
@@ -505,7 +576,7 @@ def parse_entry(level: str, entry: dict, counts: dict[str, int]) -> GrammarPoint
     for index, item in enumerate(examples):
         printed_numbers.append(item["printed_number"])
         box = _FORMATION_BOXES.get((level, number, item["printed_number"]))
-        example, extra = _example(f"{where} example {item['printed_number']}", item, box, counts)
+        example, extra = _example(f"{where} example {item['printed_number']}", item, box, counts, words or {})
         point_examples.append(example)
         structure_lines.extend(extra)
 
@@ -617,6 +688,7 @@ def parse_handoff(files: dict[str, bytes]) -> tuple[list[GrammarPoint], dict[str
 
     global_notes = load_json(files[NOTES_FILE].decode("utf-8"))
     counts = {"resolved": 0, "unresolved": 0, "overlapping": 0}
+    words = standalone_words(files)
     points: list[GrammarPoint] = []
     attached: set[str] = set()
     for level, name in LEVEL_FILES.items():
@@ -624,7 +696,7 @@ def parse_handoff(files: dict[str, bytes]) -> tuple[list[GrammarPoint], dict[str
         numbers = []
         for line in lines:
             entry = json.loads(line)
-            point = parse_entry(level, entry, counts)
+            point = parse_entry(level, entry, counts, words)
             numbers.append(entry["printed_number"])
             attached.update(_note_key(note) for note in entry["source_notes"])
             points.append(point)
@@ -647,6 +719,7 @@ def parse_handoff(files: dict[str, bytes]) -> tuple[list[GrammarPoint], dict[str
         "withTranscriptionNotes": sum(1 for p in points if "sourceNotes" in p.provenance),
         "examplesWithFurigana": sum(1 for p in points for e in p.examples if e.japanese_html),
         "furigana": counts,
+        "standaloneWords": sum(1 for known in words.values() if known),
         "sourceNotes": len(global_notes),
         "sourceNotesOnExercisePagesOnly": len(unattached),
     }

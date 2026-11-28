@@ -39,6 +39,7 @@ from .headword_readings import source_reading
 from .readings import has_kanji as _has_kanji
 from .dialects import prose_to_html
 from .english import credit, translation_models
+from .repeats import fold
 from .richtext import html_to_content, html_to_text
 
 #: Marker attributes for this dictionary's own CSS.
@@ -1525,7 +1526,7 @@ def _source_blocks(entry: MergedEntry, headline: str = "") -> list[dict]:
     ordered_labels = sorted(grouped, key=_lang_rank)
 
     rendered_by_label = {
-        label: _distinct([(point, body) for point in grouped[label] if (body := _source_block(point))])
+        label: _distinct([(point, body) for point, _ in fold(grouped[label]) if (body := _source_block(point))])
         for label in ordered_labels
     }
     has_substance = any(rendered_by_label.values()) or any(p.jlpt for p in entry.contributions)

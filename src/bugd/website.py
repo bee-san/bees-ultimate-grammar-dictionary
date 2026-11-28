@@ -16,6 +16,7 @@ import shutil
 from urllib.parse import urlsplit
 
 from .english import credit, english_corpus, translation_models
+from .repeats import fold
 from .illustrations import DIRECTORY as ILLUSTRATIONS_DIR, illustration_key, is_illustration_only
 from .richtext import html_to_content
 from .site_links import SITE_URL, grammar_path, grammar_slug
@@ -243,6 +244,18 @@ def figure_html(point: dict, figures: dict, root: str, labels: dict) -> str:
             f'alt="{escape(alt)}">{caption}</figure>')
 
 
+def also_filed(repeat: dict, shown: dict) -> str:
+    """The line that stands for a section this source repeats (see `bugd.repeats`)."""
+    source_id = str(repeat.get("source_id") or "")
+    spelling = repeat["expression"] if not source_id or source_id.isdigit() else source_id
+    links = [safe_url(url) for url in repeat.get("provenance", {}).get("producerLinks", [])]
+    shown_links = {safe_url(url) for url in shown.get("provenance", {}).get("producerLinks", [])}
+    link = next((url for url in links if url and url not in shown_links), "")
+    upstream = f' <a class="upstream-link" href="{escape(link)}" rel="noreferrer">Read that entry ↗</a>' if link else ''
+    return (f'<p class="also-filed" data-source-row="{escape(repeat.get("row_uid") or repeat["source_id"])}">'
+            f'This source also files this text under <span lang="ja">{escape(spelling)}</span>.{upstream}</p>')
+
+
 def point_page(entry: dict, labels: dict, original: dict, *, english: bool, figures: dict | None = None,
                translators: str = "") -> str:
     root = "../../../" if english else "../../"
@@ -256,7 +269,8 @@ def point_page(entry: dict, labels: dict, original: dict, *, english: bool, figu
         label = source_label(points[0], labels)
         toc.append(f'<a href="#source-{escape(source)}">{escape(label)}</a>')
         senses = []
-        for index, point in enumerate(points, 1):
+        groups = fold(points)
+        for index, (point, folded) in enumerate(groups, 1):
             translation = point.get("provenance", {}).get("englishTranslation")
             translation_badge = f'<span class="translation-badge">English translation · {escape(credit(translation["models"]))}</span>' if translation else ''
             level = f'<span class="level {point["jlpt"].lower()}">{point["jlpt"]}</span>' if point.get("jlpt") else ''
@@ -271,7 +285,7 @@ def point_page(entry: dict, labels: dict, original: dict, *, english: bool, figu
             original_disclosure = f'<details class="original"><summary>Read the original source text</summary>{fields_html(original_point)}</details>' if translation else ''
             lesson_title = point.get("provenance", {}).get("lessonTitle") if source == "imabi" else None
             heading = (f'<h3 class="sense-heading">{escape(lesson_title)}</h3>' if lesson_title else
-                       f'<h3 class="sense-heading">Usage {index}</h3>' if len(points) > 1 else '')
+                       f'<h3 class="sense-heading">Usage {index}</h3>' if len(groups) > 1 else '')
             lesson_url = safe_url(point.get("provenance", {}).get("lessonUrl")) if lesson_title else ''
             if lesson_url:
                 heading += f'<a class="upstream-link" href="{escape(lesson_url)}" rel="noreferrer">Read this IMABI lesson ↗</a>'
@@ -281,7 +295,8 @@ def point_page(entry: dict, labels: dict, original: dict, *, english: bool, figu
                 if page_url:
                     heading += f'<a class="upstream-link" href="{escape(page_url)}" rel="noreferrer">Read this source entry ↗</a>'
             row_id = escape(point.get("row_uid") or point["source_id"])
-            senses.append(f'<div class="sense" data-source-row="{row_id}">{heading}<div class="sense-meta">{level}{translation_badge}</div>{figure}{explanation}{examples_html(point.get("examples", []))}{original_disclosure}</div>')
+            also = "".join(also_filed(repeat, point) for repeat in folded)
+            senses.append(f'<div class="sense" data-source-row="{row_id}">{heading}<div class="sense-meta">{level}{translation_badge}</div>{figure}{explanation}{examples_html(point.get("examples", []))}{also}{original_disclosure}</div>')
         provenance = points[0].get("provenance", {})
         links = [provenance.get("url"), provenance.get("lessonUrl"), provenance.get("pageUrl"), *provenance.get("producerLinks", [])]
         upstream = next((safe_url(link) for link in links if safe_url(link)), '')

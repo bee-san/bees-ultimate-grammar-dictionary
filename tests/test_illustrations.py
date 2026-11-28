@@ -205,3 +205,83 @@ def test_archive_packs_exactly_the_pictures_its_cards_show() -> None:
     assert [name for name in members if name.startswith("media/")] == ["media/edewakaru/a.avif"]
     with pytest.raises(MalformedPayload, match="not packed"):
         package_members(index={}, banks=banks, styles_css="", media={})
+
+
+# --------------------------------------------------------------------------
+# DOJG v2: several numbered PNG figures per record, shown where its notes
+# print their `[Figure n: …]` lines.
+# --------------------------------------------------------------------------
+
+
+def _dojg(notes: str, *figures: tuple[int, str, str]) -> dict:
+    return {"source": "dojg", "source_id": "97", "row_uid": "dojg:97", "expression": "である", "variants": [],
+            "reading": None, "meaning": "be", "structure": None, "nuance": None, "explanation": "A copula.",
+            "notes": notes, "jlpt": None, "examples": [], "tags": [], "ai_generated": {},
+            "nuance_ja": None, "explanation_ja": None,
+            "provenance": {"sourceLabel": "DoJG", "illustrations": [
+                {"path": path, "alt": alt, "figure": number} for number, path, alt in figures]}}
+
+
+DOJG_NOTES = ("<div>In writing:</div><div>[Figure 1: Writing; Writing too]</div>"
+              "<div>In speech:</div><div>[Figure 2: Speech]</div>")
+DOJG = {"sourceLabels": {"dojg": "DoJG"}, "entries": [{"expression": "である", "variants": [], "contributions": [
+    _dojg(DOJG_NOTES, (1, "img/w.png", "Writing"), (1, "img/w2.png", "Writing too"), (2, "img/s.png", "Speech"))]}]}
+DOJG_IMAGES = {f"dojg:img/{name}.png": {"width": 1120, "height": 240, "sourceFormat": "png",
+                                         "website": {"file": f"dojg/{name}.png"},
+                                         "dictionary": {"file": f"dojg/{name}.webp"}}
+               for name in ("w", "w2", "s")}
+
+
+def test_popup_shows_numbered_figures_with_captions_before_the_notes() -> None:
+    card = _popup(with_media(DOJG, DOJG_IMAGES), 0)
+    assert [i["path"] for i in _images(card)] == ["media/dojg/w.webp", "media/dojg/w2.webp", "media/dojg/s.webp"]
+    text = json.dumps(card, ensure_ascii=False)
+    assert "Figure 1: Writing; Writing too" in text and "Figure 2: Speech" in text
+    # Pictures of one figure share a block; the figures precede the notes that cite them.
+    assert text.index("Figure 2: Speech") < text.index("[Figure 1: Writing; Writing too]")
+    assert text.index("A copula.") < text.index("media/dojg/w.webp")
+
+
+def test_article_shows_each_figure_in_place_of_its_line() -> None:
+    page = point_page(DOJG["entries"][0], DOJG["sourceLabels"], DOJG["entries"][0], english=False, figures=DOJG_IMAGES)
+    assert "[Figure" not in page
+    assert page.index("In writing:") < page.index("dojg/w.png") < page.index("dojg/w2.png") < page.index("In speech:")
+    assert page.index("In speech:") < page.index("dojg/s.png")
+    assert '<figcaption lang="en">Figure 1: Writing; Writing too</figcaption>' in page
+    assert page.count('<figure class="illustration diagram">') == 2
+    # A figure whose line is missing is still shown, in a block of its own.
+    point = _dojg("<div>No lines here.</div>", (1, "img/s.png", "Speech"))
+    lone = point_page({"expression": "である", "variants": [], "contributions": [point]}, DOJG["sourceLabels"],
+                      {"expression": "である", "variants": [], "contributions": [point]}, english=False,
+                      figures=DOJG_IMAGES)
+    assert lone.count("dojg/s.png") == 1 and "Figure 1: Speech" in lone
+
+
+def test_png_figures_keep_their_bytes_online_and_pack_lossless_on_white(tmp_path) -> None:
+    pil = pytest.importorskip("PIL.Image")
+    diagram = pil.new("LA", (40, 20), (0, 0))  # transparent
+    diagram.putpixel((3, 4), (0, 255))  # one opaque black pixel
+    png, jpeg = io.BytesIO(), io.BytesIO()
+    diagram.save(png, "PNG")
+    pil.new("RGB", (48, 60), "white").save(jpeg, "JPEG")
+    archives = {}
+    for source, path, data in (("dojg", "img/d.png", png), ("edewakaru", "img/x.jpeg", jpeg)):
+        bundle_bytes = io.BytesIO()
+        with zipfile.ZipFile(bundle_bytes, "w") as bundle:
+            bundle.writestr(path, data.getvalue())
+        archives[source] = bundle_bytes.getvalue()
+    from bugd.illustrations import PNG_RENDITIONS, RENDITIONS, build, load_catalog, write_catalog
+
+    keys = ["dojg:img/d.png", "edewakaru:img/x.jpeg"]
+    catalog = build(keys, archives, tmp_path)
+    write_catalog(catalog, tmp_path)
+    loaded = load_catalog(tmp_path)
+    assert loaded["renditions"] == RENDITIONS and loaded["renditionsByFormat"] == {"png": PNG_RENDITIONS}
+    figure, photo = loaded["images"]["dojg:img/d.png"], loaded["images"]["edewakaru:img/x.jpeg"]
+    assert figure["sourceFormat"] == "png" and "sourceFormat" not in photo
+    assert (tmp_path / "illustrations" / figure["website"]["file"]).read_bytes() == png.getvalue()
+    packed = pil.open(tmp_path / "illustrations" / figure["dictionary"]["file"])
+    assert packed.format == "WEBP" and packed.convert("RGB").getpixel((0, 0)) == (255, 255, 255)
+    assert packed.convert("RGB").getpixel((3, 4)) == (0, 0, 0)  # lossless: the stroke is exact
+    assert photo["dictionary"]["file"].endswith(".avif")
+    assert build(keys, archives, tmp_path, previous=catalog) == catalog

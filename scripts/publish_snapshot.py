@@ -6,8 +6,10 @@ projections; `build_site.py` applies those from the committed catalogs. It is
 rebuilt from `data/merge/unified.jsonl` because `data/merged/corpus.json` is
 already projected, and projecting twice reorders IMABI contributions.
 
-Illustrations are encoded from the locked 絵でわかる日本語 archive into
-`illustrations/` and pinned by `illustrations.json` (see `bugd.illustrations`).
+Illustrations are encoded from each source's locked picture archive
+(`Extractor.illustration_archive`: 絵でわかる日本語's illustrated edition, DOJG
+v2) into `illustrations/` and pinned by `illustrations.json` (see
+`bugd.illustrations`).
 """
 
 from __future__ import annotations
@@ -24,8 +26,7 @@ from bugd.headword_readings import CATALOG as READING_CATALOG, apply_catalog, lo
 from bugd.imabi_lookup import DEFAULT_CATALOG, apply_lookups, load_catalog, restore_lessons
 from bugd.pipeline import entry_to_json
 from bugd.popup_lookup import DEFAULT_OVERRIDES, apply_popup_lookups, load_overrides
-from bugd.sources import source_names
-from bugd.sources.edewakaru import ILLUSTRATED_ARCHIVE, EdewakaruExtractor
+from bugd.sources import get_extractor, source_names
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -81,11 +82,17 @@ def main() -> int:
         if path.parent.resolve() != args.output.resolve():
             (args.output / path.name).write_bytes(raw)
         manifest["files"][path.name] = {"sha256": hashlib.sha256(raw).hexdigest(), "byteCount": len(raw)}
-    # Every picture a contribution names, encoded from the locked archive.
-    archive = EdewakaruExtractor(ROOT / "data/sources/edewakaru").read_locked_bytes(ILLUSTRATED_ARCHIVE)
+    # Every picture a contribution names, encoded from its source's locked archive.
+    pictures = illustrations.referenced(corpus)
+    archives = {}
+    for source in sorted({key.split(":", 1)[0] for key in pictures}):
+        extractor = get_extractor(source)
+        if not extractor.illustration_archive:
+            raise ValueError(f"{source} names pictures but declares no illustration archive")
+        archives[source] = extractor(ROOT / "data/sources" / source).read_locked_bytes(extractor.illustration_archive)
     previous_catalog = args.output / illustrations.CATALOG_NAME
     catalog = illustrations.build(
-        illustrations.referenced(corpus), {"edewakaru": archive}, args.output,
+        pictures, archives, args.output,
         previous=json.loads(previous_catalog.read_text()) if previous_catalog.is_file() else None,
     )
     raw = illustrations.write_catalog(catalog, args.output)

@@ -25,8 +25,8 @@
   "translations": 51771,
   "files": {
     "corpus.json.gz": {
-      "sha256": "e36d5dd320b07b829741615778637e178cf0606936aaa951c3cd8ab882837047",
-      "byteCount": 12857974
+      "sha256": "e801940b5ed9c18e19c609693f5afd3704ff8ef2cba2e833f4e35de1b24b3554",
+      "byteCount": 12857823
     },
     "translations.en.json.gz": {
       "sha256": "21f6c3695288efa20eeeb298e014fede4ef10a4e02a5115c45941c2117875228",
@@ -49,11 +49,11 @@
       "byteCount": 266157
     },
     "illustrations.json": {
-      "sha256": "3bafe9b95f8dab27ddab8bf07e6742b4b73179f9995a281c24961e35c58a87a2",
-      "byteCount": 572228
+      "sha256": "cb5ae0145175b726930eb115fb51c0b13b3ea954992f819d235ef54e3aa05bf3",
+      "byteCount": 580241
     }
   },
-  "illustrations": 955,
+  "illustrations": 969,
   "restoredImabiLessons": [
     "535"
   ]

@@ -1,5 +1,243 @@
 {
  "images": {
+  "dojg:img/basic-aida-ni-0.png": {
+   "dictionary": {
+    "byteCount": 4780,
+    "file": "dojg/basic-aida-ni-0.webp",
+    "sha256": "fa73d7ecb3ec0ec530927d0fce49183be885590b3f1f2f464e4a5174c41aa6cb"
+   },
+   "height": 600,
+   "sourceByteCount": 16255,
+   "sourceFormat": "png",
+   "sourceSha256": "bb01758c84c0a7f3d7d93c73fdda4330cd805f0e76909a969ecba9cd7bbc1af6",
+   "website": {
+    "byteCount": 16255,
+    "file": "dojg/basic-aida-ni-0.png",
+    "sha256": "bb01758c84c0a7f3d7d93c73fdda4330cd805f0e76909a969ecba9cd7bbc1af6"
+   },
+   "width": 1440
+  },
+  "dojg:img/basic-de-4-0.png": {
+   "dictionary": {
+    "byteCount": 46922,
+    "file": "dojg/basic-de-4-0.webp",
+    "sha256": "d15aefe4641ce7783fc941de84c14c4a95b4b88991705c41f4a653c56d00f3d3"
+   },
+   "height": 1740,
+   "sourceByteCount": 101152,
+   "sourceFormat": "png",
+   "sourceSha256": "fd06ab7faf598d5a522fe0b58830f3fd18c82c9c4a8ee4eb8e937358d56b6332",
+   "website": {
+    "byteCount": 101152,
+    "file": "dojg/basic-de-4-0.png",
+    "sha256": "fd06ab7faf598d5a522fe0b58830f3fd18c82c9c4a8ee4eb8e937358d56b6332"
+   },
+   "width": 1800
+  },
+  "dojg:img/basic-kamoshirenai-0.png": {
+   "dictionary": {
+    "byteCount": 4288,
+    "file": "dojg/basic-kamoshirenai-0.webp",
+    "sha256": "cffeb57bce8cf86801a2c6aec340b1a5303d784a67a145e138977641b1a249c6"
+   },
+   "height": 210,
+   "sourceByteCount": 7260,
+   "sourceFormat": "png",
+   "sourceSha256": "908d6bbbb150286b0d5ea5125a216c5e72827ff1835a22f56611958a8973722c",
+   "website": {
+    "byteCount": 7260,
+    "file": "dojg/basic-kamoshirenai-0.png",
+    "sha256": "908d6bbbb150286b0d5ea5125a216c5e72827ff1835a22f56611958a8973722c"
+   },
+   "width": 1520
+  },
+  "dojg:img/basic-kureru-1-0.png": {
+   "dictionary": {
+    "byteCount": 13344,
+    "file": "dojg/basic-kureru-1-0.webp",
+    "sha256": "31e5550b1929922cda4fc0337040b317a2cfa753f4bc2e9b629f9ebc68d32679"
+   },
+   "height": 390,
+   "sourceByteCount": 20026,
+   "sourceFormat": "png",
+   "sourceSha256": "a06789a41cd4c1ee0e08851155ed748e4f0a15c53eaa13852318829f29c3bbaa",
+   "website": {
+    "byteCount": 20026,
+    "file": "dojg/basic-kureru-1-0.png",
+    "sha256": "a06789a41cd4c1ee0e08851155ed748e4f0a15c53eaa13852318829f29c3bbaa"
+   },
+   "width": 1520
+  },
+  "dojg:img/basic-kureru-1-1.png": {
+   "dictionary": {
+    "byteCount": 12016,
+    "file": "dojg/basic-kureru-1-1.webp",
+    "sha256": "b171cf65bf0efa1881de4468d742661dbb4c30ae855d45020a369994b27c3d35"
+   },
+   "height": 400,
+   "sourceByteCount": 18192,
+   "sourceFormat": "png",
+   "sourceSha256": "d3136a3010200c2bd949a288a249141e6d38f236e106750fd873a78d65bcae18",
+   "website": {
+    "byteCount": 18192,
+    "file": "dojg/basic-kureru-1-1.png",
+    "sha256": "d3136a3010200c2bd949a288a249141e6d38f236e106750fd873a78d65bcae18"
+   },
+   "width": 1360
+  },
+  "dojg:img/basic-mada-0.png": {
+   "dictionary": {
+    "byteCount": 8284,
+    "file": "dojg/basic-mada-0.webp",
+    "sha256": "016dedc890a843ee2ae0d4565cbc795817ed08d456a983c3e191da5faf47157a"
+   },
+   "height": 660,
+   "sourceByteCount": 18806,
+   "sourceFormat": "png",
+   "sourceSha256": "ade4f33c4a54ac779de3a333affbecd327b1e65fb8b6eb231e69e12a75a7d388",
+   "website": {
+    "byteCount": 18806,
+    "file": "dojg/basic-mada-0.png",
+    "sha256": "ade4f33c4a54ac779de3a333affbecd327b1e65fb8b6eb231e69e12a75a7d388"
+   },
+   "width": 1640
+  },
+  "dojg:img/basic-morau-1-0.png": {
+   "dictionary": {
+    "byteCount": 11930,
+    "file": "dojg/basic-morau-1-0.webp",
+    "sha256": "44d43d4a6a262f8b423661660c1dd833d0701ae6d15716ec8746c8908c9f0403"
+   },
+   "height": 410,
+   "sourceByteCount": 17856,
+   "sourceFormat": "png",
+   "sourceSha256": "a33c2c3e8cf512586f5e88daf8cedb4456e1a9a75e063718fd4f7529b87cd23a",
+   "website": {
+    "byteCount": 17856,
+    "file": "dojg/basic-morau-1-0.png",
+    "sha256": "a33c2c3e8cf512586f5e88daf8cedb4456e1a9a75e063718fd4f7529b87cd23a"
+   },
+   "width": 1380
+  },
+  "dojg:img/basic-ni-8-0.png": {
+   "dictionary": {
+    "byteCount": 40864,
+    "file": "dojg/basic-ni-8-0.webp",
+    "sha256": "b252f4061cbad2e9d4b18976fe925fb7ff99ffe03f3c110bff7fbd7e6ad0b3f1"
+   },
+   "height": 1820,
+   "sourceByteCount": 86102,
+   "sourceFormat": "png",
+   "sourceSha256": "52b3429657025a19e22d6b5ac58ded4f587f2ba90a3aa7d966d2e78437c9611d",
+   "website": {
+    "byteCount": 86102,
+    "file": "dojg/basic-ni-8-0.png",
+    "sha256": "52b3429657025a19e22d6b5ac58ded4f587f2ba90a3aa7d966d2e78437c9611d"
+   },
+   "width": 1860
+  },
+  "dojg:img/basic-ni-chigai-nai-0.png": {
+   "dictionary": {
+    "byteCount": 5838,
+    "file": "dojg/basic-ni-chigai-nai-0.webp",
+    "sha256": "bf2722f9f1da37809445f1c20d5eff22be280772ed60d453851b8453faae517e"
+   },
+   "height": 200,
+   "sourceByteCount": 9009,
+   "sourceFormat": "png",
+   "sourceSha256": "5d759b59d6be6cadd6c462fa7ae4dbd0609fd4a5ba20be2f15071842a770f570",
+   "website": {
+    "byteCount": 9009,
+    "file": "dojg/basic-ni-chigai-nai-0.png",
+    "sha256": "5d759b59d6be6cadd6c462fa7ae4dbd0609fd4a5ba20be2f15071842a770f570"
+   },
+   "width": 1520
+  },
+  "dojg:img/basic-to-4-0.png": {
+   "dictionary": {
+    "byteCount": 51558,
+    "file": "dojg/basic-to-4-0.webp",
+    "sha256": "633d7ab07b9f30fd8dab1ff7f9645f59b57ecb5493ad5d8244ca5997deb32f36"
+   },
+   "height": 2120,
+   "sourceByteCount": 110283,
+   "sourceFormat": "png",
+   "sourceSha256": "405f91dad0579e932d354e6056ecaba9fd3dcb1b626d9ed58c880ba2f7560b08",
+   "website": {
+    "byteCount": 110283,
+    "file": "dojg/basic-to-4-0.png",
+    "sha256": "405f91dad0579e932d354e6056ecaba9fd3dcb1b626d9ed58c880ba2f7560b08"
+   },
+   "width": 1920
+  },
+  "dojg:img/basic-wa-ga-0.png": {
+   "dictionary": {
+    "byteCount": 2510,
+    "file": "dojg/basic-wa-ga-0.webp",
+    "sha256": "1af9a2fd404d6ad03369aacbf74240eb8e98c9400d4c4a1004a9280e623d698e"
+   },
+   "height": 410,
+   "sourceByteCount": 5153,
+   "sourceFormat": "png",
+   "sourceSha256": "3fb64c0db7fe5e2d4ea069e925893cea20e30cd9c895c6dce33b7284d67a91b1",
+   "website": {
+    "byteCount": 5153,
+    "file": "dojg/basic-wa-ga-0.png",
+    "sha256": "3fb64c0db7fe5e2d4ea069e925893cea20e30cd9c895c6dce33b7284d67a91b1"
+   },
+   "width": 1440
+  },
+  "dojg:img/intermediate-de-aru-0.png": {
+   "dictionary": {
+    "byteCount": 5782,
+    "file": "dojg/intermediate-de-aru-0.webp",
+    "sha256": "5e21ab38c1a421387ad06930475d5ceb22730e151878ee92207b06ce8db055fc"
+   },
+   "height": 240,
+   "sourceByteCount": 8930,
+   "sourceFormat": "png",
+   "sourceSha256": "e80cdbcae5194df669ebb36206eb8986be976f1d1977c297c217fdf462218aca",
+   "website": {
+    "byteCount": 8930,
+    "file": "dojg/intermediate-de-aru-0.png",
+    "sha256": "e80cdbcae5194df669ebb36206eb8986be976f1d1977c297c217fdf462218aca"
+   },
+   "width": 1120
+  },
+  "dojg:img/intermediate-de-aru-1.png": {
+   "dictionary": {
+    "byteCount": 4686,
+    "file": "dojg/intermediate-de-aru-1.webp",
+    "sha256": "f3e7d95aa2de74f11d4077497ab1cd96a2f584a222e45f5f738ed03f764b4476"
+   },
+   "height": 240,
+   "sourceByteCount": 7517,
+   "sourceFormat": "png",
+   "sourceSha256": "dddef12e8e9997bca2fddeb5988cf35c6f13a08ba8e3c3af99163506d35607eb",
+   "website": {
+    "byteCount": 7517,
+    "file": "dojg/intermediate-de-aru-1.png",
+    "sha256": "dddef12e8e9997bca2fddeb5988cf35c6f13a08ba8e3c3af99163506d35607eb"
+   },
+   "width": 1120
+  },
+  "dojg:img/intermediate-no-ue-de-0.png": {
+   "dictionary": {
+    "byteCount": 20912,
+    "file": "dojg/intermediate-no-ue-de-0.webp",
+    "sha256": "744d216690b54fc68872fe2c1faf67f55d750ff439843036bc7d8598f500d7bc"
+   },
+   "height": 470,
+   "sourceByteCount": 37343,
+   "sourceFormat": "png",
+   "sourceSha256": "46836e4aa12b0125cc5ace89a2aeb650676bf4d2c3e732d6fa52c0b567b356a7",
+   "website": {
+    "byteCount": 37343,
+    "file": "dojg/intermediate-no-ue-de-0.png",
+    "sha256": "46836e4aa12b0125cc5ace89a2aeb650676bf4d2c3e732d6fa52c0b567b356a7"
+   },
+   "width": 1800
+  },
   "edewakaru:img/02ec817cf3c1dfcf99be3292a6132c0c.jpeg": {
    "dictionary": {
     "byteCount": 10936,
@@ -15289,6 +15527,18 @@
   },
   "website": {
    "format": "jpeg"
+  }
+ },
+ "renditionsByFormat": {
+  "png": {
+   "dictionary": {
+    "background": "#ffffff",
+    "format": "webp",
+    "lossless": true
+   },
+   "website": {
+    "format": "png"
+   }
   }
  },
  "schema": 2

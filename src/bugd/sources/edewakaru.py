@@ -138,6 +138,7 @@ class EdewakaruExtractor(CommunityBankExtractor):
     name = "edewakaru"
     label = "絵でわかる日本語"
     members = tuple(f"term_bank_{index}.json" for index in range(1, 5))
+    illustration_archive = ILLUSTRATED_ARCHIVE
 
     def read_rows(self) -> tuple[list[TermRow], dict[str, str]]:
         legacy, consumed = super().read_rows()

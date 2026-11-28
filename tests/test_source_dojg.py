@@ -89,10 +89,11 @@ def test_a_v2_body_maps_onto_fields_and_keeps_the_compilers_box_apart():
     assert dialogue.english == f"A: About how much is it?{TURN_SEPARATOR}B: Probably about fifty million yen."
     assert content.structure == "(i) Number くらい\n4 冊くらい | about four volumes"
     notes = content.notes
-    # The omitted ending stays struck; the figure is a captioned placeholder.
+    # The omitted ending stays struck; the figure leaves a numbered line where it stood.
     assert "食べ<s>る</s> + ます" in notes
-    assert "[Figure: Degrees of extent. Not reproduced in this dictionary.]" in notes
-    assert content.figures == ({"path": "img/basic-kurai-0.png", "alt": "Degrees of extent"},)
+    assert "<div>[Figure 1: Degrees of extent]</div>" in notes
+    assert "Not reproduced" not in notes
+    assert content.figures == ({"path": "img/basic-kurai-0.png", "alt": "Degrees of extent", "figure": 1},)
     # The authors' notes and Related come first; the compiler's box follows under its own heading.
     heading = notes.index(EDITORIAL_HEADING)
     assert notes.index("食べ") < notes.index("Related:") < heading < notes.index("The notes overstate this.")
@@ -171,12 +172,21 @@ def test_compiler_boxes_are_attributed_and_never_blended_into_the_authors_text(e
 
 
 @needs_v2
-def test_figures_are_named_and_left_as_placeholders(extracted):
-    figured = [point for point in extracted.points if point.provenance.get("figures")]
-    paths = {figure["path"] for point in figured for figure in point.provenance["figures"]}
-    assert len(paths) == 14
+def test_every_figure_is_listed_for_publication_with_its_numbered_line(extracted):
+    figured = [point for point in extracted.points if point.provenance.get("illustrations")]
+    paths = {item["path"] for point in figured for item in point.provenance["illustrations"]}
+    assert len(paths) == 14 and len(figured) == 14
+    assert DojgExtractor.illustration_archive == "dojg_v2.zip"
     for point in figured:
-        assert point.notes.count("[Figure: ") == len(point.provenance["figures"])
+        numbers = sorted({item["figure"] for item in point.provenance["illustrations"]})
+        assert numbers == list(range(1, len(numbers) + 1))
+        for number in numbers:
+            assert point.notes.count(f"<div>[Figure {number}: ") == 1
+        assert "[Figure: " not in point.notes and "Not reproduced" not in point.notes
+    # である prints two figures; each keeps its own picture and caption.
+    de_aru = next(point for point in figured if point.expression == "である")
+    assert [(item["figure"], item["path"]) for item in de_aru.provenance["illustrations"]] == [
+        (1, "img/intermediate-de-aru-0.png"), (2, "img/intermediate-de-aru-1.png")]
 
 
 @needs_v2

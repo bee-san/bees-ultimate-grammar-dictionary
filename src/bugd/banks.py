@@ -1390,6 +1390,41 @@ def _illustration_block(point: GrammarPoint) -> dict | None:
     }
 
 
+def _figure_blocks(point: GrammarPoint) -> list[dict]:
+    """The record's numbered figures (`illustrationsMedia`), each with its caption.
+
+    Set by `bugd.illustrations.with_media` for sources that list several
+    pictures (DOJG v2's diagrams). Pictures that share a figure number are one
+    figure. Like `_illustration_block`, each picture is declared at its native
+    size; the dictionary rendition is flattened onto white, so it needs no
+    background of its own.
+    """
+    media = point.provenance.get("illustrationsMedia") if isinstance(point.provenance, dict) else None
+    if not isinstance(media, list):
+        return []
+    blocks: list[dict] = []
+    for item in media:
+        image = {
+            "tag": "img",
+            "path": item["path"],
+            "width": item["width"],
+            "height": item["height"],
+            "sizeUnits": "px",
+            "collapsible": True,
+            "collapsed": False,
+            "background": False,
+            "alt": item.get("alt") or f"Figure from {_source_label(point)}",
+        }
+        if blocks and blocks[-1]["data"]["figure"] == str(item["figure"]):
+            blocks[-1]["content"].insert(-1, image)
+            continue
+        caption = {"tag": "div", "data": {"figureCaption": ""}, "content": item["caption"]}
+        blocks.append({"tag": "div", "data": {"illustration": "", "figure": str(item["figure"])},
+                       "lang": "en" if re.search(r"[A-Za-z]{3,}", item["caption"]) else "ja",
+                       "content": [image, caption]})
+    return blocks
+
+
 def _source_block(point: GrammarPoint) -> list[object]:
     """One contributing source's substance, as renderable nodes.
 
@@ -1401,6 +1436,12 @@ def _source_block(point: GrammarPoint) -> list[object]:
     illustration = _illustration_block(point)
     if illustration is not None:
         body.append(illustration)
+    # Numbered figures go just before the notes that print their `[Figure n]`
+    # lines, or first when the record has no notes.
+    figures = _figure_blocks(point)
+    if figures and not point.notes:
+        body.extend(figures)
+        figures = []
     # HJGP stores many complete articles in `meaning`. A compact headline from
     # another source must not make those articles disappear from this disclosure.
     fields = ("explanation", "nuance", "notes")
@@ -1409,6 +1450,9 @@ def _source_block(point: GrammarPoint) -> list[object]:
     for field_name in fields:
         raw = getattr(point, field_name, None)
         content = _prose(raw, point)
+        if field_name == "notes" and figures:
+            body.extend(figures)
+            figures = []
         if content is not None:
             # Prose is Japanese for most sources but English for DoJG (373 of its
             # explanations); the card root declares `ja`, so an English block must

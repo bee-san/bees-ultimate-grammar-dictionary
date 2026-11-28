@@ -13,7 +13,7 @@ import zipfile
 
 from build_site import read_json, snapshot_editions
 from verify_popup import source_names as rendered_sources
-from bugd.illustrations import DIRECTORY as ILLUSTRATIONS_DIR, illustration_key
+from bugd.illustrations import DIRECTORY as ILLUSTRATIONS_DIR, illustration_keys
 from bugd.imabi_lookup import load_catalog
 from bugd.package import referenced_media
 from bugd.popup_lookup import load_overrides, lookup_plan
@@ -169,7 +169,7 @@ def verify(snapshot: pathlib.Path, output: pathlib.Path, *, write_lock: bool = F
 
 
 def verify_illustrations(corpus: dict, catalog: dict | None, output: pathlib.Path) -> dict:
-    """Every illustrated record shows its picture on its article in both editions."""
+    """Every illustrated record shows each of its pictures on its article in both editions."""
     if catalog is None:
         raise ValueError("Release snapshot has no illustration catalog")
     images = catalog["images"]
@@ -179,22 +179,29 @@ def verify_illustrations(corpus: dict, catalog: dict | None, output: pathlib.Pat
         if hashlib.sha256(raw).hexdigest() != item["website"]["sha256"]:
             raise ValueError(f"Published illustration differs from its catalog: {item['website']['file']}")
     records = pictured = 0
+    by_source: dict[str, int] = {}
     for entry in corpus["entries"]:
         for point in entry["contributions"]:
-            key = illustration_key(point)
-            if not key:
+            keys = illustration_keys(point)
+            if not keys:
                 continue
             records += 1
-            if key not in images:
-                raise ValueError(f"Illustration missing from the catalog: {key}")
+            by_source[point["source"]] = by_source.get(point["source"], 0) + 1
             for english in (False, True):
                 page = (output / grammar_path(entry["expression"], english=english) / "index.html").read_text()
-                if f'{ILLUSTRATIONS_DIR}/{html.escape(images[key]["website"]["file"])}"' not in page:
-                    raise ValueError(f"Article does not show its illustration: {entry['expression']} {key}")
+                for key in keys:
+                    if key not in images:
+                        raise ValueError(f"Illustration missing from the catalog: {key}")
+                    if f'{ILLUSTRATIONS_DIR}/{html.escape(images[key]["website"]["file"])}"' not in page:
+                        raise ValueError(f"Article does not show its illustration: {entry['expression']} {key}")
+                if "[Figure " in page and any(f"[Figure {item.get('figure')}" in page
+                                              for item in point.get("provenance", {}).get("illustrations", ())):
+                    raise ValueError(f"Article shows a figure line instead of its figure: {entry['expression']}")
             pictured += bool(point.get("provenance", {}).get("illustrationOnly"))
     return {"pictures": len(images),
             "byteCount": {name: sum(item[name]["byteCount"] for item in images.values()) for name in catalog["renditions"]},
-            "illustratedRecords": records, "pictureOnlyRecords": pictured}
+            "illustratedRecords": records, "illustratedRecordsBySource": dict(sorted(by_source.items())),
+            "pictureOnlyRecords": pictured}
 
 
 def verify_packed_illustrations(archive: zipfile.ZipFile, image_paths: set[str], catalog: dict | None,

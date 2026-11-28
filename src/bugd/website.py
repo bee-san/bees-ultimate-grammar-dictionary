@@ -17,7 +17,9 @@ from urllib.parse import urlsplit
 
 from .english import credit, english_corpus, translation_models
 from .repeats import fold
-from .illustrations import DIRECTORY as ILLUSTRATIONS_DIR, illustration_key, is_illustration_only
+from .illustrations import (
+    DIRECTORY as ILLUSTRATIONS_DIR, figure_caption, figure_groups, is_illustration_only,
+)
 from .richtext import html_to_content
 from .site_links import SITE_URL, grammar_path, grammar_slug
 
@@ -231,17 +233,56 @@ def examples_html(examples: list[dict]) -> str:
     return '<div class="examples"><h4>In context <span>' + str(len(items)) + ' examples</span></h4><ol>' + "".join(items) + '</ol></div>'
 
 
-def figure_html(point: dict, figures: dict, root: str, labels: dict) -> str:
-    """The source's illustration for this record, lazily loaded at its true size."""
-    item = figures.get(illustration_key(point) or "")
-    if not item:
-        return ""
-    label = point.get("provenance", {}).get("illustrationLabel")
-    caption = f'<figcaption lang="ja">{escape(label)}</figcaption>' if label else ""
-    alt = f"Illustration from {source_label(point, labels)}"
-    return (f'<figure class="illustration"><img src="{root}{ILLUSTRATIONS_DIR}/{escape(item["website"]["file"])}" '
+def _img_html(item: dict, root: str, alt: str) -> str:
+    return (f'<img src="{root}{ILLUSTRATIONS_DIR}/{escape(item["website"]["file"])}" '
             f'width="{item["width"]}" height="{item["height"]}" loading="lazy" decoding="async" '
-            f'alt="{escape(alt)}">{caption}</figure>')
+            f'alt="{escape(alt)}">')
+
+
+def _numbered_figure(point: dict, number: int, items: list[dict], figures: dict, root: str) -> str:
+    """One numbered figure of a record's listed `illustrations`, with its caption."""
+    images = "".join(_img_html(figures[key], root, str(item.get("alt") or ""))
+                     for item in items if (key := f"{point['source']}:{item['path']}") in figures)
+    if not images:
+        return ""
+    caption = figure_caption(number, items)
+    lang = "en" if re.search(r"[A-Za-z]{3,}", caption) else "ja"
+    return f'<figure class="illustration diagram">{images}<figcaption lang="{lang}">{escape(caption)}</figcaption></figure>'
+
+
+#: The line a source's notes print where a numbered figure stood (`[Figure 2: …]`).
+_FIGURE_LINE = re.compile(r"<div>\[Figure (\d+)\b(?:(?!</div>).)*\]</div>")
+
+
+def inline_figures(explanation: str, point: dict, figures: dict, root: str) -> tuple[str, set[int]]:
+    """Show each numbered figure where the record's notes print its `[Figure n: …]` line."""
+    groups = dict(figure_groups(point))
+    placed: set[int] = set()
+
+    def figure(match: re.Match) -> str:
+        number = int(match.group(1))
+        rendered = _numbered_figure(point, number, groups[number], figures, root) if number in groups else ""
+        if not rendered or number in placed:
+            return match.group(0)
+        placed.add(number)
+        return rendered
+
+    return _FIGURE_LINE.sub(figure, explanation), placed
+
+
+def figure_html(point: dict, figures: dict, root: str, labels: dict, placed: set[int] = frozenset()) -> str:
+    """The source's pictures for this record not already shown in place, lazily loaded at their true size."""
+    blocks = []
+    item = figures.get(f"{point['source']}:{point.get('provenance', {}).get('illustration')}")
+    if item:
+        label = point.get("provenance", {}).get("illustrationLabel")
+        caption = f'<figcaption lang="ja">{escape(label)}</figcaption>' if label else ""
+        alt = f"Illustration from {source_label(point, labels)}"
+        blocks.append(f'<figure class="illustration">{_img_html(item, root, alt)}{caption}</figure>')
+    for number, items in figure_groups(point):
+        if number not in placed:
+            blocks.append(_numbered_figure(point, number, items, figures, root))
+    return "".join(blocks)
 
 
 def also_filed(repeat: dict, shown: dict) -> str:
@@ -274,8 +315,8 @@ def point_page(entry: dict, labels: dict, original: dict, *, english: bool, figu
             translation = point.get("provenance", {}).get("englishTranslation")
             translation_badge = f'<span class="translation-badge">English translation · {escape(credit(translation["models"]))}</span>' if translation else ''
             level = f'<span class="level {point["jlpt"].lower()}">{point["jlpt"]}</span>' if point.get("jlpt") else ''
-            explanation = fields_html(point)
-            figure = figure_html(point, figures or {}, root, labels)
+            explanation, placed = inline_figures(fields_html(point), point, figures or {}, root)
+            figure = figure_html(point, figures or {}, root, labels, placed)
             alias = point.get("provenance", {}).get("aliasOf")
             if not explanation and alias:
                 explanation = f'<p>See <a href="{root}{grammar_path(str(alias), english=english)}" lang="ja">{escape(alias)}</a> for this form’s explanations.</p>'

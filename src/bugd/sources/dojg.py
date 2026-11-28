@@ -34,9 +34,11 @@ Field mapping, the same for both editions: the book's "Meaning" (v1 解説) →
 → `structure`; key sentences and examples, each paired with the authors'
 English, → `examples`; Notes, Related and figure captions → `notes`. The 注
 boxes are not the authors' text, so they follow the Notes under their own
-heading naming the v2 compiler, and are listed in `editorialNotes`. Figures
-cannot be carried into the dictionary: each is named in `figures` and left as
-a captioned placeholder in the Notes.
+heading naming the v2 compiler, and are listed in `editorialNotes`. Each figure
+leaves a `[Figure n: caption]` line where it stood in the Notes, and its
+pictures are listed in `illustrations` (path, alt text, caption, figure number):
+`bugd.illustrations` packs them into both dictionaries and shows each figure in
+place of its line on the website.
 
 DoJG's volume (基本/中級/上級) is its own difficulty axis, recorded as provenance
 and never mapped onto JLPT. Unrecognised v2 markup fails extraction.
@@ -52,6 +54,7 @@ import pathlib
 import re
 import zipfile
 
+from ..illustrations import figure_caption
 from ..jsonio import MalformedPayload, load_json
 from ..model import Example, GrammarPoint
 from .base import ExtractResult, assign_row_uids, load_source_lock
@@ -267,13 +270,15 @@ class _NotesHtml:
     """Render the Notes (and the 注 boxes) as HTML `bugd.richtext` converts.
 
     The authors' lists, tables, headings and emphasis are kept, including struck
-    text, which marks omitted endings. Figures become a captioned placeholder and
-    are collected in `figures`. Any element this module does not know fails.
+    text, which marks omitted endings. Each figure becomes a numbered
+    `[Figure n: caption]` line, and its pictures are collected in `figures`.
+    Any element this module does not know fails.
     """
 
     def __init__(self, where: str) -> None:
         self.where = where
         self.figures: list[dict[str, object]] = []
+        self.figure_count = 0
 
     def render(self, node: object) -> str:
         if isinstance(node, str):
@@ -330,18 +335,17 @@ class _NotesHtml:
         return f"<div>{html.escape(number.strip(), quote=False)} {body}</div>"
 
     def _figure(self, images: list[dict], caption: str) -> str:
-        labels = []
+        self.figure_count += 1
+        items = []
         for image in images:
             path = image.get("path")
             if not isinstance(path, str) or not path.startswith("img/"):
                 raise MalformedPayload(f"{self.where}: figure without an archive path")
             alt = str(image.get("alt") or "").strip()
-            self.figures.append({"path": path, "alt": alt, **({"caption": caption} if caption else {})})
-            labels.append(alt or caption)
-        text = "; ".join(label for label in labels if label) or "figure"
-        if caption and caption not in text:
-            text = f"{text}. {caption}"
-        return f"<div>[Figure: {html.escape(text, quote=False)}. Not reproduced in this dictionary.]</div>"
+            items.append({"path": path, "alt": alt, **({"caption": caption} if caption else {}),
+                          "figure": self.figure_count})
+        self.figures.extend(items)
+        return f"<div>[{html.escape(figure_caption(self.figure_count, items), quote=False)}]</div>"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -610,6 +614,7 @@ class DojgExtractor(CommunityBankExtractor):
     name = "dojg"
     label = "DoJG 日本語文法辞典(全集)"
     members = (V1_MEMBER,)
+    illustration_archive = V2_ARCHIVE
     editions_path = DEFAULT_EDITIONS
 
     def extract(self) -> ExtractResult:
@@ -704,7 +709,7 @@ class DojgExtractor(CommunityBankExtractor):
                 "withExamples": sum(1 for point in points if point.examples),
                 "withJlpt": 0,
                 "withEditorialNotes": sum(1 for p in points if p.provenance.get("editorialNotes")),
-                "withFigures": sum(1 for p in points if p.provenance.get("figures")),
+                "withFigures": sum(1 for p in points if p.provenance.get("illustrations")),
             },
         )
 
@@ -734,7 +739,7 @@ class DojgExtractor(CommunityBankExtractor):
         if registers:
             provenance["register"] = registers[0]
         if content.figures:
-            provenance["figures"] = [dict(figure) for figure in content.figures]
+            provenance["illustrations"] = [dict(figure) for figure in content.figures]
         if content.editorial:
             provenance["editorialNotes"] = [dict(note) for note in content.editorial]
             provenance["editorialAttribution"] = EDITORIAL_HEADING

@@ -156,6 +156,10 @@ class Extractor:
     #: Set when the source's substantive content is AI/LLM-generated and must be
     #: segregated behind a labelled disclosure rather than shown as fact.
     ai_generated_source: bool = False
+    #: The locked archive holding the pictures this source's records name in
+    #: provenance (`illustration` / `illustrations`), if any. Publication reads
+    #: the pictures from it; see `bugd.illustrations`.
+    illustration_archive: str = ""
 
     def __init__(self, input_dir: pathlib.Path) -> None:
         if not self.name:

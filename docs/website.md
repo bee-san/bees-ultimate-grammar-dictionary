@@ -82,6 +82,10 @@ GPT-6 Luna made the translations up to v2026.11.08.1 and has been retired; they
 are kept, and every translation stays credited to the model that made it. The
 cache's `model` names the model of every translation its `models` map does not
 list, and cards, pages and the English index credit exactly the models used.
+A text the model returns unchanged (a formula, an English sentence) is not
+labelled or credited as a translation. A translation must keep every HTML
+element tag of its source (`<s>` marks struck-out characters): the English
+build refuses one that does not, and `make translate-english` redoes it.
 Grammar forms, construction formulas, omissions, negation and register are
 preserved. AI-generated example channels from the original sources remain
 separate. Translation provenance is stored beside each transformed contribution;

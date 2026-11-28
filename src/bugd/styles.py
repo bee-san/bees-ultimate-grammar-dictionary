@@ -447,6 +447,14 @@ STYLES_CSS = """\
   color: var(--bugd-muted);
 }
 
+/* A source's own register marking (DOJG v2's "Used mainly in written
+   language"): provenance like the level row above, and set the same way. */
+[data-sc-register] {
+  margin-bottom: var(--bugd-space-tight);
+  font-size: 0.86em;
+  color: var(--bugd-muted);
+}
+
 [data-sc-sense-label] {
   /* A sense label opens a SECTION: it is the parent of every prose heading,
      inline label and example inside that sense. It was set at 600/0.92em while

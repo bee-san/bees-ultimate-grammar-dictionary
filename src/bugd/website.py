@@ -315,6 +315,9 @@ def point_page(entry: dict, labels: dict, original: dict, *, english: bool, figu
             translation = point.get("provenance", {}).get("englishTranslation")
             translation_badge = f'<span class="translation-badge">English translation · {escape(credit(translation["models"]))}</span>' if translation else ''
             level = f'<span class="level {point["jlpt"].lower()}">{point["jlpt"]}</span>' if point.get("jlpt") else ''
+            register = point.get("provenance", {}).get("register")
+            if isinstance(register, str) and register.strip():
+                level += f'<span class="register">{escape(register.strip())}</span>'
             explanation, placed = inline_figures(fields_html(point), point, figures or {}, root)
             figure = figure_html(point, figures or {}, root, labels, placed)
             alias = point.get("provenance", {}).get("aliasOf")

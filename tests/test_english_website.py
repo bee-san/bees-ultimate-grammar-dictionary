@@ -143,3 +143,16 @@ def test_text_a_model_returned_unchanged_is_not_labelled_a_translation():
     point['meaning'] = point['explanation'] = None
     untouched = english_corpus(data, cache)['entries'][0]['contributions'][0]
     assert 'englishTranslation' not in untouched.get('provenance', {})
+
+
+def test_a_source_register_marking_is_shown_on_card_and_page():
+    register = 'Used mainly in written language'
+    point = GrammarPoint('dojg', '1', 'あたかも', row_uid='dojg:1', explanation='As if.',
+                         provenance={'register': register, 'sourceLabel': 'DoJG'})
+    row = build_term_entry(MergedEntry('あたかも', contributions=[point]), 1)
+    assert register in json.dumps(row, ensure_ascii=False)
+    assert '"register": ""' in json.dumps(row, ensure_ascii=False)
+    data = {'sourceLabels': {'dojg': 'DoJG'}, 'entries': [entry_to_json(MergedEntry('あたかも', contributions=[point]))]}
+    entry = data['entries'][0]
+    page = point_page(entry, data['sourceLabels'], entry, english=False)
+    assert f'<span class="register">{register}</span>' in page

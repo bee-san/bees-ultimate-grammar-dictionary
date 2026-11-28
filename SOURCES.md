@@ -194,7 +194,11 @@ back in its directory.
   the printed sense distinctions; connection rules and formation examples form the
   structure, with struck-out characters as `<s>…</s>` (not literal parts of the
   formula). Example furigana come from the book's ruby; highlights from its
-  emphasis. Page locators stay in provenance.
+  emphasis. Page locators stay in provenance. Where the book's readings over
+  neighbouring words merged into one box (ゆかいきわ over 愉快極), the reading is
+  divided per kanji and per word the books read whole elsewhere (今日/きょう) when
+  exactly one division fits; a box that also covers a number or Latin letter
+  (10日間/とおかかん) gets no furigana rather than a wrong one.
 - JLPT is the book's own level label, not an independent adjudication.
 - The 22 original-source inconsistencies in `source-notes.json` (index number and
   page conflicts) are shown on the affected cards as transcription notes, not

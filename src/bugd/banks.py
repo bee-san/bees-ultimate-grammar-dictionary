@@ -1433,6 +1433,11 @@ def _source_block(point: GrammarPoint) -> list[object]:
     empty list when this record has nothing to show.
     """
     body: list[object] = []
+    # A source's own register marking (DOJG v2: "Used mainly in written
+    # language") qualifies everything the section says, so it comes first.
+    register = point.provenance.get("register") if isinstance(point.provenance, dict) else None
+    if isinstance(register, str) and register.strip():
+        body.append({"tag": "div", "data": {"register": ""}, "lang": "en", "content": register.strip()})
     illustration = _illustration_block(point)
     if illustration is not None:
         body.append(illustration)

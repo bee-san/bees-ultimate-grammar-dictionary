@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Freeze complete corpus and Luna translations for reproducible Pages builds.
+"""Freeze the complete corpus and its English translations for reproducible Pages builds.
 
 The snapshot stores the merged corpus *before* the IMABI, popup and reading
 projections; `build_site.py` applies those from the committed catalogs. It is
@@ -19,7 +19,7 @@ import json
 import pathlib
 
 from bugd import illustrations, unify
-from bugd.english import MODEL, collect_requests, english_corpus, load_translation_cache
+from bugd.english import cache_to_json, collect_requests, english_corpus, load_translation_cache
 from bugd.headword_readings import CATALOG as READING_CATALOG, apply_catalog, load_catalog as load_reading_catalog
 from bugd.imabi_lookup import DEFAULT_CATALOG, apply_lookups, load_catalog, restore_lessons
 from bugd.pipeline import entry_to_json
@@ -62,12 +62,14 @@ def main() -> int:
     indexed = apply_lookups(indexed, load_catalog())
     indexed = apply_popup_lookups(indexed, load_overrides())
     indexed = apply_catalog(indexed, load_reading_catalog())
-    english_corpus(indexed, cache)  # Completeness gate, before writing any files.
+    english = english_corpus(indexed, cache)  # Completeness gate, before writing any files.
     requests = collect_requests([p for e in indexed["entries"] for p in e["contributions"]])
-    cache = dict(cache, translations={key: cache["translations"][key] for key in requests})
+    cache = cache_to_json({"promptVersion": cache["promptVersion"],
+                           "translations": {key: cache["translations"][key] for key in requests},
+                           "models": {key: cache["models"][key] for key in requests}})
 
     args.output.mkdir(parents=True, exist_ok=True)
-    manifest = {"revision": args.revision, "model": MODEL, "sources": sorted(corpus["sourceLabels"]),
+    manifest = {"revision": args.revision, "models": english["translationModels"], "sources": sorted(corpus["sourceLabels"]),
                 "entries": len(indexed["entries"]), "translations": len(cache["translations"]), "files": {}}
     for name, data in (("corpus.json.gz", corpus), ("translations.en.json.gz", cache)):
         raw = gzip.compress((json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode(), mtime=0)

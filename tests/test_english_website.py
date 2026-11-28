@@ -43,6 +43,8 @@ def test_english_build_requires_every_translation_and_preserves_original_corpus(
     assert point['examples'][0]['japanese'] == '例文0。'
     assert point['examples'][0]['english'] == 'An example sentence.'
     assert point['provenance']['englishTranslation']['original']['meaning'] == before['entries'][0]['contributions'][0]['meaning']
+    assert point['provenance']['englishTranslation']['models'] == [MODEL]
+    assert output['translationModels'] == [MODEL]
     del cache['translations'][translation_key('同じ人の動作に使う。')]
     with pytest.raises(ValueError, match='Missing English translation'):
         english_corpus(data, cache)

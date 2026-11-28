@@ -45,5 +45,5 @@ the correct heading. Check old published routes whenever URL generation or
 lookup expressions change. Validate both ZIPs against the pinned Yomitan schemas
 and publish SHA-256 checksums alongside release assets.
 
-See `docs/website.md` for source acquisition, GPT-6 Luna translations, snapshot
+See `docs/website.md` for source acquisition, Claude Haiku translations, snapshot
 refreshes and the GitHub Pages build workflow.

@@ -26,8 +26,9 @@ use Japanese topic names. See [lookup coverage and examples](docs/lookup-coverag
 
 The [English Yomitan edition](https://bee-san.github.io/bees-ultimate-grammar-dictionary/downloads/bees-ultimate-grammar-dictionary-en.zip)
 is separately installable. Monolingual explanations and untranslated examples are
-translated with **GPT-6 Luna** and labelled as translations. Source-authored English
-is retained. The English website includes the original source text for reference.
+translated by a language model and labelled as translations, each credited to the
+model that made it: **Claude Haiku 5.5** for new text, **GPT-6 Luna** for text translated
+before Luna was retired. Source-authored English is retained. The English website includes the original source text for reference.
 
 ## What's included
 
@@ -137,7 +138,7 @@ See [the publishing workflow](docs/website.md) for updating the corpus and trans
 After `make acquire` and `make all`, update the publication:
 
 ```sh
-make translate-english                     # only text the committed snapshot has not translated; uses gpt-6-luna
+make translate-english                     # only text the committed snapshot has not translated; uses claude-haiku-5-5
 make publish-data REVISION=YYYY.MM.DD[.N]  # refuses missing sources or translations
 make site
 ```

@@ -15,7 +15,7 @@ import zipfile
 import pytest
 
 from bugd.cli import main
-from bugd.english import MODEL, PROMPT_VERSION, load_translation_cache
+from bugd.english import MODEL, PROMPT_VERSION, cache_to_json, load_translation_cache, read_cache
 from bugd.sources import SourceLockError
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -163,9 +163,22 @@ def test_the_translation_cache_starts_from_the_snapshot(tmp_path):
     assert load_translation_cache(local, snapshot)["translations"] == {"a": "A", "b": "B"}
     local.write_text(json.dumps({**header, "translations": {"b": "B2", "c": "C"}}))
     assert load_translation_cache(local, snapshot)["translations"] == {"a": "A", "b": "B2", "c": "C"}
-    local.write_text(json.dumps({**header, "model": "other", "translations": {}}))
-    with pytest.raises(ValueError, match="different model"):
+    local.write_text(json.dumps({**header, "model": "other", "translations": {"d": "D"}}))
+    with pytest.raises(ValueError, match="unknown model"):
         load_translation_cache(local, snapshot)
+
+
+def test_every_translation_keeps_the_model_that_made_it(tmp_path):
+    snapshot = tmp_path / "snapshot.json.gz"
+    snapshot.write_bytes(gzip.compress(json.dumps(
+        {"model": "gpt-6-luna", "promptVersion": PROMPT_VERSION, "translations": {"a": "A", "b": "B"}}).encode()))
+    local = tmp_path / "en.json"
+    local.write_text(json.dumps({"model": MODEL, "promptVersion": PROMPT_VERSION, "translations": {"c": "C"}}))
+    cache = load_translation_cache(local, snapshot)
+    assert cache["models"] == {"a": "gpt-6-luna", "b": "gpt-6-luna", "c": MODEL}
+    stored = cache_to_json(cache)
+    assert stored["model"] == "gpt-6-luna" and stored["models"] == {"c": MODEL}
+    assert read_cache(stored) == cache
 
 
 def test_snapshot_comparison_ignores_only_gzip_encoding(tmp_path):

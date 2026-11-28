@@ -5,7 +5,9 @@ into one installable ZIP with unified lookup and per-source attribution. The
 original and English editions are separately installable. Progressive disclosure: compact card + closed
 `details` sections for the tail (readings, extra examples, provenance).
 
-The English edition uses **GPT-6 Luna**, as requested by the user. Historical
+The English edition translates new text with **Claude Haiku 5.5** (`claude-haiku-5-5`),
+as requested by the user once GPT-6 Luna was retired. Luna's earlier translations
+are kept and stay credited to Luna. Historical
 Kanban audit workers used `global.anthropic.claude-opus-5` through Bedrock; those
 audit settings do not apply to the English translation build.
 
@@ -81,7 +83,8 @@ back in its directory.
 
 ### English edition
 - Monolingual source prose and examples without an authored English translation
-  are translated by GPT-6 Luna in a separate corpus.
+  are translated in a separate corpus, by Claude Haiku 5.5 since 2026-11-28 and
+  by GPT-6 Luna before then. Each translation keeps the model that made it.
 - Translations are labelled per source and linked to the original wording on the
   English website. Existing source-authored English takes precedence.
 - Translations are keyed by input text, record kind and prompt version; incomplete

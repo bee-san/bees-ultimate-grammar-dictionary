@@ -38,6 +38,7 @@ from .inflection import inflection_rules
 from .headword_readings import source_reading
 from .readings import has_kanji as _has_kanji
 from .dialects import prose_to_html
+from .english import credit, translation_models
 from .richtext import html_to_content, html_to_text
 
 #: Marker attributes for this dictionary's own CSS.
@@ -1545,9 +1546,10 @@ def _source_blocks(entry: MergedEntry, headline: str = "") -> list[dict]:
 
         shown = rendered[:SENSES_PER_SOURCE]
         body: list[object] = []
-        if any(point.provenance.get("englishTranslation") for point in points):
+        translators = translation_models(point.provenance for point in points)
+        if translators:
             body.append({"tag": "div", "data": {"translation": ""}, "lang": "en",
-                         "content": "English translation · GPT-6 Luna. Original text on the linked page."})
+                         "content": f"English translation · {credit(translators)}. Original text on the linked page."})
         # The level heads the disclosure: it qualifies everything this source goes
         # on to say, and it must be reachable even when the source ships nothing
         # else (the 7 conflicts above).

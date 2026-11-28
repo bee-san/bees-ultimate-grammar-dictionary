@@ -15,7 +15,7 @@ import re
 import shutil
 from urllib.parse import urlsplit
 
-from .english import english_corpus
+from .english import credit, english_corpus, translation_models
 from .illustrations import DIRECTORY as ILLUSTRATIONS_DIR, illustration_key, is_illustration_only
 from .richtext import html_to_content
 from .site_links import SITE_URL, grammar_path, grammar_slug
@@ -141,7 +141,7 @@ def search_record(entry: dict, *, english: bool = False) -> dict:
 BEE = '<svg class="bee" viewBox="0 0 40 40" aria-hidden="true"><path d="M17 14c-9-14-17 0-6 6M23 14c9-14 17 0 6 6" fill="none" stroke="currentColor" stroke-width="2"/><ellipse cx="20" cy="24" rx="10" ry="11" fill="currentColor"/><path d="M12 20h16M11 26h18" stroke="var(--paper)" stroke-width="3"/><path d="M16 13l-3-5m11 5 3-5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
 
 
-def shell(title: str, body: str, *, root: str, path: str, english: bool,
+def shell(title: str, body: str, *, root: str, path: str, english: bool, translators: str = "",
           alternate: str, description: str = "Explore Japanese grammar with all explanations in one place.") -> str:
     home = root + ("en/" if english else "")
     return f'''<!doctype html>
@@ -159,7 +159,7 @@ def shell(title: str, body: str, *, root: str, path: str, english: bool,
 <main id="main">{body}</main>
 <footer class="site-footer"><div class="footer-inner"><a class="brand" href="{home}">{BEE}<span>bee’s<span class="brand-sub">made for the curious</span></span></a>
 <p>A little more understanding, one grammar point at a time.</p><a href="{REPO_URL}">Made by Bee · GitHub ↗</a></div>
-<div class="footer-credit">Explanations belong to their credited sources. {'English translations by GPT-6 Luna; originals included for reference.' if english else 'Original source text, brought together with care.'}</div></footer></body></html>'''
+<div class="footer-credit">Explanations belong to their credited sources. {f'English translations by {translators}; originals included for reference.' if english else 'Original source text, brought together with care.'}</div></footer></body></html>'''
 
 
 def card(record: dict, *, root: str = "") -> str:
@@ -170,14 +170,14 @@ def card(record: dict, *, root: str = "") -> str:
 <p class="card-meaning">{escape(record['summary'])}</p><div class="card-footer"><span>{count} {'sources' if count != 1 else 'source'}</span><span>Read explanations <span aria-hidden="true">→</span></span></div></a>'''
 
 
-def homepage(records: list[dict], labels: dict, example_count: int, *, english: bool) -> str:
+def homepage(records: list[dict], labels: dict, example_count: int, *, english: bool, translators: str = "") -> str:
     root = "../" if english else ""
     options = "".join(f'<option value="{escape(name)}">{escape(label)}</option>' for name, label in sorted(labels.items(), key=lambda x: x[1]))
     initial = "".join(card(record, root=root) for record in records[:36])
     title = "Grammar, in<br><em>plain English.</em>" if english else "Small particles.<br><em>Big possibilities.</em>"
     intro = ("Every source. Every explanation. Now in English, with the original Japanese close at hand."
              if english else "The Japanese grammar library you’ll keep coming back to. All your favourite explanations, together in one thoughtful place.")
-    notice = '<p class="translation-note">English edition · Translated with GPT-6 Luna. Original text included.</p>' if english else ''
+    notice = f'<p class="translation-note">English edition · Translated with {translators}. Original text included.</p>' if english else ''
     hero = f'''<section class="hero wrap"><div class="hero-copy"><div class="eyebrow"><span class="small-dot"></span> A FIELD GUIDE TO JAPANESE</div>
 <h2>{title}</h2><p class="hero-description">{intro}</p>{notice}<a class="primary" href="#library">Find a grammar point <span aria-hidden="true">↗</span></a>
 <div class="hero-stats"><div><strong>{len(records):,}</strong><span>lookup forms</span></div><div><strong>{len(labels)}</strong><span>grammar sources</span></div><div><strong>{example_count:,}</strong><span>examples to explore</span></div></div></div>
@@ -201,7 +201,7 @@ def homepage(records: list[dict], labels: dict, example_count: int, *, english: 
 <section class="download wrap" id="download"><div><div class="eyebrow">TAKE THE LIBRARY WITH YOU</div><h2>A little grammar,<br><em>wherever you read.</em></h2><p>Import Bee’s into Yomitan for quick explanations as you read. Every entry links back here for the full picture.</p></div>
 <div class="download-options"><a class="primary" href="{root}downloads/bees-ultimate-grammar-dictionary{'-en' if english else ''}.zip">Download {'English ' if english else ''}dictionary <span aria-hidden="true">↓</span></a>
 <a class="text-link" href="{root}downloads/bees-ultimate-grammar-dictionary{'-en' if not english else ''}.zip">Or get the {'English' if not english else 'original'} edition →</a><p>Yomitan settings → Dictionaries → Import</p></div></section>'''
-    return shell("English Grammar Library" if english else "Japanese Grammar Library", body, root=root,
+    return shell("English Grammar Library" if english else "Japanese Grammar Library", body, root=root, translators=translators,
                  path="en/" if english else "", english=english, alternate=root if english else "en/")
 
 
@@ -243,7 +243,8 @@ def figure_html(point: dict, figures: dict, root: str, labels: dict) -> str:
             f'alt="{escape(alt)}">{caption}</figure>')
 
 
-def point_page(entry: dict, labels: dict, original: dict, *, english: bool, figures: dict | None = None) -> str:
+def point_page(entry: dict, labels: dict, original: dict, *, english: bool, figures: dict | None = None,
+               translators: str = "") -> str:
     root = "../../../" if english else "../../"
     home = root + ("en/" if english else "")
     points_by_source = defaultdict(list)
@@ -257,7 +258,7 @@ def point_page(entry: dict, labels: dict, original: dict, *, english: bool, figu
         senses = []
         for index, point in enumerate(points, 1):
             translation = point.get("provenance", {}).get("englishTranslation")
-            translation_badge = '<span class="translation-badge">Luna English translation</span>' if translation else ''
+            translation_badge = f'<span class="translation-badge">English translation · {escape(credit(translation["models"]))}</span>' if translation else ''
             level = f'<span class="level {point["jlpt"].lower()}">{point["jlpt"]}</span>' if point.get("jlpt") else ''
             explanation = fields_html(point)
             figure = figure_html(point, figures or {}, root, labels)
@@ -295,7 +296,7 @@ def point_page(entry: dict, labels: dict, original: dict, *, english: bool, figu
 {f'<p class="variants">Also found as <span lang="ja">{escape(variants)}</span></p>' if variants else ''}</div>
 <div class="entry-layout"><article class="entry-content">{''.join(sections)}</article><aside class="entry-sidebar"><div class="toc"><span class="eyebrow">IN THIS ENTRY</span>{''.join(toc)}<div class="toc-note">One grammar point, different perspectives. Each explanation keeps its own source.</div>
 <button type="button" id="furigana-toggle" aria-pressed="false">Hide furigana</button></div></aside></div></div>'''
-    return shell(entry['expression'], body, root=root, path=grammar_path(entry['expression'], english=english),
+    return shell(entry['expression'], body, root=root, path=grammar_path(entry['expression'], english=english), translators=translators,
                  english=english, alternate=root + grammar_path(entry['expression'], english=not english), description=record['summary'])
 
 
@@ -327,14 +328,16 @@ def build_site(corpus: dict, output: pathlib.Path, *, translations: dict | None 
         (base / "search.json").write_text(json.dumps(records, ensure_ascii=False, separators=(",", ":")))
         example_count = sum(sum(not ex.get("ai_generated") for ex in p.get("examples", []))
                             for entry in edition["entries"] for p in entry["contributions"])
-        (base / "index.html").write_text(homepage(records, labels, example_count, english=english))
+        translators = credit(edition.get("translationModels", ())) if english else ""
+        (base / "index.html").write_text(homepage(records, labels, example_count, english=english,
+                                                  translators=translators))
         pages.append("en/" if english else "")
         for expression, entry in groups.items():
             path = grammar_path(expression, english=english)
             directory = output / path
             directory.mkdir(parents=True, exist_ok=True)
             (directory / "index.html").write_text(point_page(entry, labels, original[expression], english=english,
-                                                             figures=figures))
+                                                             figures=figures, translators=translators))
             pages.append(path)
     sources = ''.join(f'<li><h2>{escape(label)}</h2><p>{sum(p["source"] == source for entry in corpus["entries"] for p in entry["contributions"]):,} attributed contributions</p></li>' for source, label in sorted(labels.items()))
     (output / "sources").mkdir(exist_ok=True)

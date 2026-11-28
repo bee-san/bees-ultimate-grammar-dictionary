@@ -1,20 +1,33 @@
-"""Content-addressed Luna translations and the separate English corpus.
+"""Content-addressed model translations and the separate English corpus.
 
 The original corpus is never rewritten. Missing or stale translations fail the
 English build, rather than silently leaving Japanese explanations in it.
+
+Every translation is credited to the model that made it. GPT-6 Luna translated
+everything up to v2026.11.08.1 and is no longer available; those translations
+are kept and stay credited to Luna. Text nothing has translated yet goes to
+`MODEL`. A cache keeps one `model` for all its translations plus, in `models`,
+the model of each translation that another model made.
 """
 
 from __future__ import annotations
 
+import collections
 import copy
 import gzip
 import hashlib
 import json
 import pathlib
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 
-MODEL = "gpt-6-luna"
+#: The model that translates text the cache does not translate yet.
+MODEL = "claude-haiku-5-5"
+#: Every model whose translations the English edition may carry, with the name
+#: readers see. A translation by any other model fails the build.
+MODEL_NAMES = {"gpt-6-luna": "GPT-6 Luna", "claude-haiku-5-5": "Claude Haiku 5.5"}
+#: Part of every cache key, so a new prompt would retranslate everything. Luna
+#: and Haiku share prompt version 1: the prompt text is unchanged.
 PROMPT_VERSION = 1
 MONOLINGUAL_SOURCES = {"bunpou", "edewakaru", "hjgp", "kurabete", "nihongo_net", "nihongo_no_sensei", "ninjal_bunkei"}
 FIELDS = ("meaning", "structure", "nuance", "explanation", "notes")
@@ -31,7 +44,7 @@ _JUDGED = ("○", "×")
 def restore_judged_sentences(original: str, translated: str) -> str:
     """Keep each ○/× Japanese sentence beside its English translation.
 
-    Luna translates most judged sentences into English only, which loses the
+    Models translate most judged sentences into English only, which loses the
     contrast they illustrate (`×After studying hard, …`). Lines are paired in
     order; when the counts differ the translation is returned unchanged.
     """
@@ -52,22 +65,67 @@ def restore_judged_sentences(original: str, translated: str) -> str:
 SNAPSHOT_CACHE = pathlib.Path(__file__).resolve().parents[2] / "website/data/translations.en.json.gz"
 
 
+def read_cache(data: dict, origin: str = "translation cache") -> dict:
+    """A cache in its in-memory form, with the model of every translation in `models`.
+
+    Accepts both the on-disk form, where `model` covers every translation that
+    `models` does not list, and the in-memory form, where `models` lists all.
+    """
+    if not isinstance(data, dict) or data.get("promptVersion") != PROMPT_VERSION:
+        raise ValueError(f"{origin} has a different prompt version")
+    translations = data.get("translations", {})
+    listed = data.get("models", {})
+    if set(listed) - set(translations):
+        raise ValueError(f"{origin} credits a model with a translation it does not contain")
+    models = {}
+    for key in translations:
+        model = listed.get(key, data.get("model"))
+        if model not in MODEL_NAMES:
+            raise ValueError(f"{origin} has a translation by an unknown model: {model!r}")
+        models[key] = model
+    return {"promptVersion": PROMPT_VERSION, "translations": dict(translations), "models": models}
+
+
+def cache_to_json(cache: dict) -> dict:
+    """The compact on-disk form: the commonest model in `model`, the others listed."""
+    cache = read_cache(cache)
+    counts = collections.Counter(cache["models"].values())
+    default = min(counts, key=lambda model: (-counts[model], model)) if counts else MODEL
+    return {"model": default, "promptVersion": PROMPT_VERSION,
+            "models": {key: model for key, model in sorted(cache["models"].items()) if model != default},
+            "translations": cache["translations"]}
+
+
 def load_translation_cache(path: pathlib.Path, snapshot: pathlib.Path = SNAPSHOT_CACHE) -> dict:
     """The local translation cache, on top of the translations the snapshot ships.
 
     `data/translations/` is not committed, so a fresh clone starts from the
     snapshot's translations and only text that changed needs a model call.
     """
-    cache = {"model": MODEL, "promptVersion": PROMPT_VERSION, "translations": {}}
+    cache = {"promptVersion": PROMPT_VERSION, "translations": {}, "models": {}}
     for layer in (snapshot, path):
         if not layer.is_file():
             continue
         raw = layer.read_bytes()
-        data = json.loads(gzip.decompress(raw) if layer.suffix == ".gz" else raw)
-        if data.get("model") != MODEL or data.get("promptVersion") != PROMPT_VERSION:
-            raise ValueError(f"Translation cache {layer} has a different model or prompt version")
+        data = read_cache(json.loads(gzip.decompress(raw) if layer.suffix == ".gz" else raw), str(layer))
         cache["translations"].update(data["translations"])
+        cache["models"].update(data["models"])
     return cache
+
+
+def credit(models: Iterable[str]) -> str:
+    """Readers' names for these models, oldest first: `GPT-6 Luna and Claude Haiku 5.5`."""
+    present = set(models)
+    names = [name for model, name in MODEL_NAMES.items() if model in present]
+    if len(names) < 2:
+        return "".join(names)
+    return ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def translation_models(provenances: Iterable[dict | None]) -> list[str]:
+    """The models that translated any contribution with one of these provenances."""
+    return sorted({model for provenance in provenances
+                   for model in ((provenance or {}).get("englishTranslation") or {}).get("models", ())})
 
 
 def translation_key(text: str, kind: str = "definition") -> str:
@@ -107,19 +165,21 @@ def collect_requests(points: list[dict]) -> dict[str, dict]:
 
 
 def english_corpus(corpus: dict, cache: dict) -> dict:
-    if cache.get("model") != MODEL or cache.get("promptVersion") != PROMPT_VERSION:
-        raise ValueError("English translations must use gpt-6-luna and the current prompt version")
-    translations = cache.get("translations", {})
+    cache = read_cache(cache, "English translations")
+    translations, models = cache["translations"], cache["models"]
+    used: set[str] = set()
     result = copy.deepcopy(corpus)
     for entry in result["entries"]:
         for point in entry["contributions"]:
             originals = {}
+            point_models: set[str] = set()
             translated_examples = 0
             for field, kind, text in list(point_requests(point)):
                 key = translation_key(text, kind)
                 translated = translations.get(key)
                 if not isinstance(translated, str) or not translated.strip():
                     raise ValueError(f"Missing English translation: {point['source']} {point['expression']} {field} ({key})")
+                point_models.add(models[key])
                 if field.startswith("example:"):
                     point["examples"][int(field.split(":")[1])]["english"] = translated
                     translated_examples += 1
@@ -134,11 +194,12 @@ def english_corpus(corpus: dict, cache: dict) -> dict:
             point["explanation_ja"] = None
             if originals or translated_examples:
                 point.setdefault("provenance", {})["englishTranslation"] = {
-                    "model": MODEL, "promptVersion": PROMPT_VERSION, "original": originals,
+                    "models": sorted(point_models), "promptVersion": PROMPT_VERSION, "original": originals,
                     "exampleCount": translated_examples,
                 }
+                used |= point_models
     result["edition"] = "en"
-    result["translationModel"] = MODEL
+    result["translationModels"] = sorted(used)
     return result
 
 
@@ -165,8 +226,9 @@ def build_english_dictionary(corpus: dict, cache: dict, output, *, revision: str
                         download_url=f"{SITE_URL}/downloads/{filename}")
     index["title"] += " (English)"
     index["url"] = f"{SITE_URL}/en/"
-    index["description"] = "English edition with GPT-6 Luna translations of monolingual explanations and examples. Original wording is available on each linked grammar page."
-    index["attribution"] = index.get("attribution", "") + " English translations: GPT-6 Luna."
+    translators = credit(translated["translationModels"])
+    index["description"] = f"English edition with {translators} translations of monolingual explanations and examples. Original wording is available on each linked grammar page."
+    index["attribution"] = index.get("attribution", "") + f" English translations: {translators}."
     banks = build_banks(entries)
     for bank in banks.values():
         for row in bank:

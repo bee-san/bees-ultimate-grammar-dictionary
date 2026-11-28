@@ -38,10 +38,11 @@ model in CI. Enable GitHub Pages with **GitHub Actions** as its source. Pushes t
    copies their committed `extracted.json.gz`. To re-extract one, put the
    package with the locked digest in its source directory.
 2. Run `make all` to extract, align, merge and validate the complete corpus.
-3. Run `make translate-english`. This calls the authenticated `codex exec` CLI
-   with `--model gpt-6-luna`. No API key is stored in the repository. Jobs receive
-   only translation input, use a JSON output schema, and validate every returned
-   record id before caching the result. Re-running resumes by content hash, and
+3. Run `make translate-english`. This calls the authenticated `claude` CLI in
+   print mode with `--model claude-haiku-5-5`, no tools, no settings and no MCP
+   servers. No API key is stored in the repository. Jobs receive only translation
+   input, use a JSON output schema, and validate every returned record id and the
+   answering model before caching the result. Re-running resumes by content hash, and
    text the committed snapshot already translates is never sent again.
 4. Run `make publish-data REVISION=YYYY.MM.DD[.N]` to update the compressed
    publication snapshot. It requires every registered source and every requested
@@ -76,7 +77,11 @@ packed picture against the catalog and every card's picture path.
 ## Translation policy
 
 Source-authored English is used whenever supplied. Mono Japanese/Chinese prose
-and missing example translations are translated faithfully with GPT-6 Luna.
+and missing example translations are translated faithfully with Claude Haiku 5.5.
+GPT-6 Luna made the translations up to v2026.11.08.1 and has been retired; they
+are kept, and every translation stays credited to the model that made it. The
+cache's `model` names the model of every translation its `models` map does not
+list, and cards, pages and the English index credit exactly the models used.
 Grammar forms, construction formulas, omissions, negation and register are
 preserved. AI-generated example channels from the original sources remain
 separate. Translation provenance is stored beside each transformed contribution;

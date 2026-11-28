@@ -12,16 +12,14 @@ translates (GPT-6 Luna's, before it was retired) is never sent again.
 from __future__ import annotations
 
 import argparse
-import collections
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import pathlib
-import re
 import subprocess
 import tempfile
 import time
 
-from bugd.english import MODEL, cache_to_json, collect_requests, load_translation_cache
+from bugd.english import MODEL, cache_to_json, collect_requests, load_translation_cache, same_markup
 
 PROMPT = """You are a careful Japanese-to-English grammar translator. Translate
 EVERY supplied record faithfully and completely, without summarizing, omitting
@@ -68,18 +66,6 @@ def run_claude(prompt: str, directory: pathlib.Path, number: int) -> list[dict] 
     return result["structured_output"]["translations"]
 
 
-_TAG = re.compile(r"</?([A-Za-z][A-Za-z0-9]*)\b[^>]*>")
-
-
-def same_markup(source: str, translation: str) -> bool:
-    """True when a translation keeps every HTML tag of its source, as often.
-
-    Markup carries meaning here: `<s>だ</s>` is a struck-out character, and a
-    translation that drops the tag turns it into a literal part of the formula.
-    """
-    return collections.Counter(_TAG.findall(source)) == collections.Counter(_TAG.findall(translation))
-
-
 def translate_batch(batch: list[dict], directory: pathlib.Path, number: int) -> dict[str, str]:
     """Translate one batch; items with a missing answer or changed markup are asked again."""
     done: dict[str, str] = {}
@@ -121,7 +107,10 @@ def main() -> int:
         points = [p for f in sorted(args.extracted_dir.glob("*.json")) for p in json.loads(f.read_text())["points"]]
     requests = collect_requests(points)
     cache = load_translation_cache(args.cache)
-    pending = [r for key, r in requests.items() if key not in cache["translations"]]
+    # A cached translation that lost its source's markup is redone too: the
+    # English build refuses it (GPT-6 Luna dropped 25 struck-out characters).
+    pending = [r for key, r in requests.items()
+               if key not in cache["translations"] or not same_markup(r["text"], cache["translations"][key])]
     batches = []
     batch, size = [], 0
     for request in pending:
@@ -132,7 +121,7 @@ def main() -> int:
         batches.append(batch)
     if args.limit_batches is not None:
         batches = batches[:args.limit_batches]
-    print(f"{MODEL}: {len(requests)} unique texts, {len(pending)} uncached, {len(batches)} batches", flush=True)
+    print(f"{MODEL}: {len(requests)} unique texts, {len(pending)} to translate (new or markup lost), {len(batches)} batches", flush=True)
     args.cache.parent.mkdir(parents=True, exist_ok=True)
     directory = pathlib.Path(tempfile.mkdtemp(prefix="bugd-haiku-"))
     print(f"Batch evidence: {directory}", flush=True)

@@ -124,3 +124,22 @@ def test_combined_affirmative_and_negative_heading_is_not_filed_as_the_affirmati
     combined = primary_key({'expression': '〜に 値する・〜に 値しない'})
     assert combined != primary_key({'expression': 'に値する'})
     assert combined != primary_key({'expression': 'に値しない'})
+
+
+def test_text_a_model_returned_unchanged_is_not_labelled_a_translation():
+    data = corpus()
+    point = data['entries'][0]['contributions'][0]
+    point['structure'] = 'Ｖるようになる'
+    cache = translations(data)
+    cache['translations'][translation_key('Ｖるようになる')] = 'Ｖるようになる'
+    for index in range(9):
+        cache['translations'][translation_key(f'例文{index}。', 'sentence')] = f'例文{index}。'
+    translated = english_corpus(data, cache)['entries'][0]['contributions'][0]
+    assert translated['structure'] == 'Ｖるようになる'
+    assert 'structure' not in translated['provenance']['englishTranslation']['original']
+    assert translated['provenance']['englishTranslation']['exampleCount'] == 0
+    assert all(example.get('english') is None for example in translated['examples'])
+    # A contribution whose every requested text came back unchanged has no label.
+    point['meaning'] = point['explanation'] = None
+    untouched = english_corpus(data, cache)['entries'][0]['contributions'][0]
+    assert 'englishTranslation' not in untouched.get('provenance', {})

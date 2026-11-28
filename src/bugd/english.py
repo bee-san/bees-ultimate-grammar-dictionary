@@ -113,6 +113,28 @@ def load_translation_cache(path: pathlib.Path, snapshot: pathlib.Path = SNAPSHOT
     return cache
 
 
+#: HTML elements whose tags a translation must keep. Anything else in angle
+#: brackets is prose (Luna rendered ≪上司に≫ as `<To a superior>`).
+_HTML_ELEMENTS = frozenset("""a abbr b bdi bdo blockquote br code dd del details div dl dt em h1 h2 h3 h4 h5 h6
+    hr i img ins kbd li mark ol p pre q rb rp rt rtc ruby s samp section small span strong sub summary sup
+    table tbody td tfoot th thead tr u ul var wbr""".split())
+_TAG = re.compile(r"</?([A-Za-z][A-Za-z0-9]*)\b[^>]*>")
+
+
+def markup(text: str) -> collections.Counter[str]:
+    """The HTML element tags in a text, by name, as often as they occur."""
+    return collections.Counter(name.lower() for name in _TAG.findall(text) if name.lower() in _HTML_ELEMENTS)
+
+
+def same_markup(source: str, translation: str) -> bool:
+    """True when a translation keeps every HTML tag of its source, as often.
+
+    Markup carries meaning here: `<s>だ</s>` is a struck-out character, and a
+    translation that drops the tag turns it into a literal part of the formula.
+    """
+    return markup(source) == markup(translation)
+
+
 def credit(models: Iterable[str]) -> str:
     """Readers' names for these models, oldest first: `GPT-6 Luna and Claude Haiku 5.5`."""
     present = set(models)
@@ -179,6 +201,13 @@ def english_corpus(corpus: dict, cache: dict) -> dict:
                 translated = translations.get(key)
                 if not isinstance(translated, str) or not translated.strip():
                     raise ValueError(f"Missing English translation: {point['source']} {point['expression']} {field} ({key})")
+                if not same_markup(text, translated):
+                    raise ValueError(f"English translation changes the markup: {point['source']} {point['expression']} {field} ({key})")
+                if translated.strip() == text.strip():
+                    # The model returned the text unchanged: a formula, an
+                    # English sentence, a list of characters. Nothing was
+                    # translated, so nothing is labelled or credited as such.
+                    continue
                 point_models.add(models[key])
                 if field.startswith("example:"):
                     point["examples"][int(field.split(":")[1])]["english"] = translated

@@ -32,6 +32,7 @@ result matches the committed snapshot.
 | HJGP EN | Committed: a PyGlossary export with no public download |
 | 日本語NET | Committed: a one-off scrape of a changing website |
 | くらべてわかる | Committed: a local archive with no public download |
+| 日本語の森 | Committed: a reviewed transcription handoff with no public download |
 
 When a pinned download disappears, commit the locked file (it is already
 verified by digest) and drop its `url`, rather than letting the rebuild break.
@@ -155,6 +156,28 @@ back in its directory.
   and their paths are recorded in provenance. Japanese.
 - Attach-only in the keymap (`bugd.keymap.ATTACH_ONLY_SOURCES`): it joins a point only
   where the existing alignment is unambiguous, and never changes existing points.
+
+### 日本語の森 JLPT この一冊で合格する (Nihongo no Mori)
+- Books: 『JLPT N1 この一冊で合格する』, 『JLPT N2 この1冊で合格する』 and 『JLPT N3
+  この一冊で合格する』, 日本語の森 (https://nihongonomori.com/). Grammar chapters only.
+- Input: a reviewed transcription handoff exported 2026-11-17 and received
+  2026-11-28, committed in `data/sources/nihongo_no_mori/` and locked by digest:
+  `N1/N2/N3-reviewed-grammar.jsonl`, `source-notes.json`, its `manifest.json` and
+  `README.txt`. The page images (PDFs) are not committed.
+- 375 printed entries (N1 130, N2 135, N3 110) with 1,125 examples, one point per
+  entry (`source_id` = book level + printed number, e.g. `N3-01`). Meanings keep
+  the printed sense distinctions; connection rules and formation examples form the
+  structure, with struck-out characters as `<s>…</s>` (not literal parts of the
+  formula). Example furigana come from the book's ruby; highlights from its
+  emphasis. Page locators stay in provenance.
+- JLPT is the book's own level label, not an independent adjudication.
+- The 22 original-source inconsistencies in `source-notes.json` (index number and
+  page conflicts) are shown on the affected cards as transcription notes, not
+  silently resolved. Japanese; translated in the English edition.
+- Attach-only and publication-neutral in the keymap
+  (`bugd.keymap.ATTACH_ONLY_ORDER`, `PUBLICATION_NEUTRAL_SOURCES`): it attaches
+  after くらべてわかる, never moves an existing point, and may add lookup forms and
+  redirect targets but never changes ones an earlier release published.
 
 ## Attribution
 - Preserve per-source label on every merged entry: a statement is never detached

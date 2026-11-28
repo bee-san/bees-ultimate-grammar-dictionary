@@ -29,7 +29,7 @@ MODEL_NAMES = {"gpt-6-luna": "GPT-6 Luna", "claude-haiku-5-5": "Claude Haiku 5.5
 #: Part of every cache key, so a new prompt would retranslate everything. Luna
 #: and Haiku share prompt version 1: the prompt text is unchanged.
 PROMPT_VERSION = 1
-MONOLINGUAL_SOURCES = {"bunpou", "edewakaru", "hjgp", "kurabete", "nihongo_net", "nihongo_no_sensei", "ninjal_bunkei"}
+MONOLINGUAL_SOURCES = {"bunpou", "edewakaru", "hjgp", "kurabete", "nihongo_net", "nihongo_no_mori", "nihongo_no_sensei", "ninjal_bunkei"}
 FIELDS = ("meaning", "structure", "nuance", "explanation", "notes")
 _CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff]")
 _LATIN_WORDS = re.compile(r"[A-Za-z]{3,}")

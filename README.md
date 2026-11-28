@@ -52,6 +52,7 @@ Every grammar point shows a compact card with progressive disclosure — click t
 | Yokubi | Yokubi | EN | The Common Grammar Guide (yoku.bi) |
 | AIUEO | AIUEO JLPT Grammar | EN/JA | 761 grammar records with 3,805 bilingual examples from the AIUEO Anki deck |
 | くらべてわかる | くらべてわかる日本語表現文型辞典 | JA | 363 patterns compared with similar expressions, with ○/× example pairs (Jリサーチ出版, 2008) |
+| 日本語の森 | JLPT この一冊で合格する N1–N3 | JA | 375 grammar entries with 1,125 examples from 日本語の森's JLPT books |
 
 ### What makes this different from installing them separately?
 

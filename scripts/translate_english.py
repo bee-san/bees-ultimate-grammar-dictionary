@@ -12,9 +12,11 @@ translates (GPT-6 Luna's, before it was retired) is never sent again.
 from __future__ import annotations
 
 import argparse
+import collections
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import pathlib
+import re
 import subprocess
 import tempfile
 import time
@@ -29,7 +31,10 @@ For kind=definition: translate all Japanese and Chinese explanatory prose into
 natural English. Keep Japanese grammar forms, quoted lexical tokens, example
 sentences and construction formulas intact; add their English meaning when the
 source explains them. Keep any already-authored English unchanged. Preserve HTML
-structure and ruby markup where present, translating prose text rather than tags.
+structure and ruby markup where present, translating prose text rather than tags:
+every tag in a record must appear in its translation exactly as often, around the
+same Japanese text. <s>…</s> marks struck-out characters, which are not part of a
+formula; keep each one where it is (ナA<s>だ</s> → な stays ナA<s>だ</s> → な).
 In construction formulas, translate grammatical labels such as 疑問詞 (question
 word), 辞書形 (dictionary form), 普通形 (plain form) and any parenthetical usage
 notes into English; retain the actual Japanese endings and grammar forms.
@@ -63,26 +68,40 @@ def run_claude(prompt: str, directory: pathlib.Path, number: int) -> list[dict] 
     return result["structured_output"]["translations"]
 
 
+_TAG = re.compile(r"</?([A-Za-z][A-Za-z0-9]*)\b[^>]*>")
+
+
+def same_markup(source: str, translation: str) -> bool:
+    """True when a translation keeps every HTML tag of its source, as often.
+
+    Markup carries meaning here: `<s>だ</s>` is a struck-out character, and a
+    translation that drops the tag turns it into a literal part of the formula.
+    """
+    return collections.Counter(_TAG.findall(source)) == collections.Counter(_TAG.findall(translation))
+
+
 def translate_batch(batch: list[dict], directory: pathlib.Path, number: int) -> dict[str, str]:
-    ids = {str(index): item["id"] for index, item in enumerate(batch)}
-    compact_batch = [dict(item, id=str(index)) for index, item in enumerate(batch)]
-    prompt = "Records:\n" + json.dumps(compact_batch, ensure_ascii=False)
-    for attempt in range(3):
+    """Translate one batch; items with a missing answer or changed markup are asked again."""
+    done: dict[str, str] = {}
+    remaining = list(batch)
+    for attempt in range(4):
+        ids = {str(index): item for index, item in enumerate(remaining)}
+        compact_batch = [dict(item, id=key) for key, item in ids.items()]
+        prompt = "Records:\n" + json.dumps(compact_batch, ensure_ascii=False)
         try:
-            data = run_claude(prompt, directory, number)
-            if data is not None:
-                expected = set(ids)
-                result = {item["id"]: item["english"] for item in data}
-                if set(result) == expected and len(data) == len(expected) and all(
-                    isinstance(t, str) and t.strip() for t in result.values()
-                ):
-                    return {ids[key]: text for key, text in result.items()}
-        except (subprocess.TimeoutExpired, json.JSONDecodeError, KeyError, TypeError):
+            data = run_claude(prompt, directory, number * 10 + attempt) or []
+            for answer in data:
+                item = ids.get(answer.get("id"))
+                text = answer.get("english")
+                if item is not None and isinstance(text, str) and text.strip() and same_markup(item["text"], text):
+                    done[item["id"]] = text
+        except (subprocess.TimeoutExpired, json.JSONDecodeError, KeyError, TypeError, AttributeError):
             pass  # Retry; the last attempt fails with the batch evidence path.
-        if attempt == 2:
-            raise RuntimeError(f"Haiku batch {number} failed or returned incomplete ids; see {directory}")
+        remaining = [item for item in remaining if item["id"] not in done]
+        if not remaining:
+            return done
         time.sleep(2 ** attempt)
-    raise RuntimeError("unreachable")
+    raise RuntimeError(f"Haiku batch {number}: {len(remaining)} records failed or changed markup; see {directory}")
 
 
 def main() -> int:

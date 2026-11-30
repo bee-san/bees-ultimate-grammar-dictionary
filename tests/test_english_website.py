@@ -156,3 +156,12 @@ def test_a_source_register_marking_is_shown_on_card_and_page():
     entry = data['entries'][0]
     page = point_page(entry, data['sourceLabels'], entry, english=False)
     assert f'<span class="register">{register}</span>' in page
+    assert '1 source perspective</span>' in page
+
+
+def test_prose_keeps_paragraphs_and_line_breaks_with_inline_html():
+    rendered = prose("【機能1】見出し\n公式1：説明。\n\n○ 私は<s>私が</s>行った。\n× 誤用例。")
+    assert rendered == (
+        '<p>【機能1】見出し<br>公式1：説明。</p>'
+        '<p>○ 私は<span class="omitted">私が</span>行った。<br>× 誤用例。</p>'
+    )

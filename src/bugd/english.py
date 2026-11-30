@@ -29,7 +29,7 @@ MODEL_NAMES = {"gpt-6-luna": "GPT-6 Luna", "claude-haiku-5-5": "Claude Haiku 5.5
 #: Part of every cache key, so a new prompt would retranslate everything. Luna
 #: and Haiku share prompt version 1: the prompt text is unchanged.
 PROMPT_VERSION = 1
-MONOLINGUAL_SOURCES = {"bunpou", "edewakaru", "hjgp", "kurabete", "nihongo_net", "nihongo_no_mori", "nihongo_no_sensei", "ninjal_bunkei"}
+MONOLINGUAL_SOURCES = {"bunpou", "edewakaru", "hjgp", "kurabete", "kurabete_joshi", "nihongo_net", "nihongo_no_mori", "nihongo_no_sensei", "ninjal_bunkei"}
 FIELDS = ("meaning", "structure", "nuance", "explanation", "notes")
 _CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff]")
 _LATIN_WORDS = re.compile(r"[A-Za-z]{3,}")
@@ -37,7 +37,7 @@ _LATIN_WORDS = re.compile(r"[A-Za-z]{3,}")
 
 #: Sources whose prose quotes judged Japanese sentences on lines marked ○ or ×.
 #: The judgement is about the Japanese wording, so the English edition keeps it.
-JUDGED_SENTENCE_SOURCES = {"kurabete"}
+JUDGED_SENTENCE_SOURCES = {"kurabete", "kurabete_joshi"}
 _JUDGED = ("○", "×")
 
 
@@ -162,6 +162,55 @@ def needs_translation(text: object, *, monolingual: bool = False) -> bool:
     return monolingual or len(_LATIN_WORDS.findall(text)) < 3
 
 
+_NINJAL_SENSE_FIELDS = ("category", "style", "usage", "usageNotes")
+_NINJAL_EXAMPLE_FIELDS = ("sceneDescription", "exampleNote")
+
+
+def _ninjal_entry_fields(point: dict) -> Iterator[tuple[str, str, str, dict, str, str]]:
+    """Yield translatable plain-text fields inside `provenance['ninjalEntry']`.
+
+    Japanese lexical lists (orthography, alternative forms, similar/contrasting
+    expressions, collocations) stay in Japanese with furigana in both editions.
+    """
+    entry = (point.get("provenance") or {}).get("ninjalEntry")
+    if not isinstance(entry, dict):
+        return
+    for si, sense in enumerate(entry.get("senses") or ()):
+        if not isinstance(sense, dict):
+            continue
+        for attr in _NINJAL_SENSE_FIELDS:
+            text = sense.get(attr)
+            if needs_translation(text, monolingual=True):
+                yield f"ninjal:s{si}:{attr}", "definition", text, sense, attr, f"{attr}Html"
+        for ci, conn in enumerate(sense.get("connections") or ()):
+            if not isinstance(conn, dict):
+                continue
+            ct = conn.get("connectionType")
+            if needs_translation(ct, monolingual=True):
+                yield (
+                    f"ninjal:s{si}:c{ci}:connectionType",
+                    "definition",
+                    ct,
+                    conn,
+                    "connectionType",
+                    "connectionTypeHtml",
+                )
+            for ei, ex in enumerate(conn.get("examples") or ()):
+                if not isinstance(ex, dict):
+                    continue
+                for attr in _NINJAL_EXAMPLE_FIELDS:
+                    text = ex.get(attr)
+                    if needs_translation(text, monolingual=True):
+                        yield (
+                            f"ninjal:s{si}:c{ci}:e{ei}:{attr}",
+                            "definition",
+                            text,
+                            ex,
+                            attr,
+                            f"{attr}Html",
+                        )
+
+
 def point_requests(point: dict) -> Iterator[tuple[str, str, str]]:
     mono = point["source"] in MONOLINGUAL_SOURCES
     for field in FIELDS:
@@ -174,6 +223,8 @@ def point_requests(point: dict) -> Iterator[tuple[str, str, str]]:
     for index, example in enumerate(point.get("examples", [])):
         if not example.get("english") and not example.get("ai_generated"):
             yield f"example:{index}", "sentence", example["japanese"]
+    for field, kind, text, *_ in _ninjal_entry_fields(point):
+        yield field, kind, text
 
 
 def collect_requests(points: list[dict]) -> dict[str, dict]:
@@ -196,6 +247,10 @@ def english_corpus(corpus: dict, cache: dict) -> dict:
             originals = {}
             point_models: set[str] = set()
             translated_examples = 0
+            ninjal_targets = {
+                field: (target, attr, html_attr)
+                for field, _, _, target, attr, html_attr in _ninjal_entry_fields(point)
+            }
             for field, kind, text in list(point_requests(point)):
                 key = translation_key(text, kind)
                 translated = translations.get(key)
@@ -212,6 +267,11 @@ def english_corpus(corpus: dict, cache: dict) -> dict:
                 if field.startswith("example:"):
                     point["examples"][int(field.split(":")[1])]["english"] = translated
                     translated_examples += 1
+                elif field in ninjal_targets:
+                    target, attr, html_attr = ninjal_targets[field]
+                    originals[field] = text
+                    target[attr] = translated
+                    target.pop(html_attr, None)
                 else:
                     originals[field] = text
                     if point["source"] in JUDGED_SENTENCE_SOURCES:

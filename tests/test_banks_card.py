@@ -422,6 +422,14 @@ def test_prose_keeps_the_break_before_a_list_enumerator():
     # A digit that is not an enumerator must not trigger a break.
     assert html_to_content("about\n2 volumes") == "about 2 volumes"
 
+    # Acceptability / formula markers (kurabete_joshi, kurabete, etc.) keep their own line.
+    assert html_to_content("【機能1】新事実を表す\n公式1：説明。\n※参照\n○ 例文A\n× 例文B") == (
+        "【機能1】新事実を表す\n公式1：説明。\n※参照\n○ 例文A\n× 例文B"
+    )
+    assert html_to_content("【Function 1】New fact\nRule 1: Desc.\n○ A\n× B") == (
+        "【Function 1】New fact\nRule 1: Desc.\n○ A\n× B"
+    )
+
 
 def test_prose_keeps_the_break_between_wave_dash_pattern_list_items():
     """A `〜`-notation cross-reference list is one item per line, not a run-on.

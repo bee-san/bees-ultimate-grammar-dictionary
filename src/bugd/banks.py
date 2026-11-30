@@ -101,6 +101,7 @@ _SOURCE_EXPLANATION_LANG: dict[str, str] = {
     "edewakaru": "ja",
     "hjgp": "ja",
     "kurabete": "ja",
+    "kurabete_joshi": "ja",
     "nihongo_net": "ja",
     "nihongo_no_mori": "ja",
     "nihongo_no_sensei": "ja",
@@ -1426,6 +1427,252 @@ def _figure_blocks(point: GrammarPoint) -> list[dict]:
     return blocks
 
 
+_NINJAL_LABELS_JA = {
+    "style": "文体",
+    "usageNotes": "使うときの注意",
+    "commonlyUsedWords": "よく一緒に使う言葉",
+    "orthography": "表記",
+    "alternativeForm": "別の形",
+    "similarExpressions": "似ている表現",
+    "contrastingExpression": "対比表現",
+    "connectionType": "接続型",
+}
+_NINJAL_LABELS_EN = {
+    "style": "Style",
+    "usageNotes": "Usage notes",
+    "commonlyUsedWords": "Commonly used with",
+    "orthography": "Orthography",
+    "alternativeForm": "Alternative forms",
+    "similarExpressions": "Similar expressions",
+    "contrastingExpression": "Contrasting expressions",
+    "connectionType": "Connection",
+}
+_NINJAL_INLINE_FIELDS = (
+    ("commonlyUsedWords", False),
+    ("orthography", False),
+    ("alternativeForm", False),
+    ("similarExpressions", True),
+    ("contrastingExpression", True),
+)
+
+
+def _ninjal_content(value: object) -> object | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    return html_to_content(value)
+
+
+def _ninjal_field_content(container: dict, attr: str) -> tuple[object | None, str]:
+    """Return `(structured_content, lang)` for one NINJAL structured field."""
+    html_val = container.get(f"{attr}Html")
+    if isinstance(html_val, str) and html_val.strip():
+        return _ninjal_content(html_val), "ja"
+    plain_val = container.get(attr)
+    if isinstance(plain_val, str) and plain_val.strip():
+        return _ninjal_content(plain_val), _lang_of(plain_val)
+    return None, "ja"
+
+
+def _ninjal_block(point: GrammarPoint) -> dict:
+    """Render NINJAL's structured v2 layout (category, stars, sense box, connections, furigana).
+
+    Design inspired by `W1ght/ninjal-bunkei-yomitan`, styled via `[data-sc-ninjal-*]`
+    roles so both light and dark Yomitan themes stay legible.
+    """
+    entry = point.provenance["ninjalEntry"]
+    is_en = bool(point.provenance.get("englishTranslation"))
+    labels = _NINJAL_LABELS_EN if is_en else _NINJAL_LABELS_JA
+    label_lang = "en" if is_en else "ja"
+
+    children: list[object] = []
+
+    # Centred title with furigana and optional bracketed reading.
+    title_content, _ = _ninjal_field_content(entry, "title")
+    header_parts: list[object] = []
+    if title_content is not None:
+        if isinstance(title_content, list):
+            header_parts.extend(title_content)
+        else:
+            header_parts.append(title_content)
+    reading = entry.get("reading")
+    if isinstance(reading, str) and reading.strip():
+        header_parts.append(_span("ninjalReading", f"（{reading.strip()}）", lang="ja"))
+    if header_parts:
+        children.append({
+            "tag": "div",
+            "data": {"ninjalHeader": ""},
+            "lang": "ja",
+            "content": header_parts if len(header_parts) > 1 else header_parts[0],
+        })
+
+    for sense in entry.get("senses") or ():
+        if not isinstance(sense, dict):
+            continue
+        sense_nodes: list[object] = []
+
+        # Sense heading: optional sense number badge + category + level stars.
+        head_parts: list[object] = []
+        number = sense.get("number")
+        if isinstance(number, int):
+            head_parts.append(_span("ninjalSenseNum", str(number)))
+        cat_content, cat_lang = _ninjal_field_content(sense, "category")
+        if cat_content is not None:
+            head_parts.append(_span("ninjalCategory", cat_content, lang=cat_lang))
+        level = sense.get("level")
+        if isinstance(level, int) and 1 <= level <= 5:
+            head_parts.append(_span("ninjalStars", "★" * level))
+        if head_parts:
+            sense_nodes.append({
+                "tag": "div",
+                "data": {"ninjalSenseHead": ""},
+                "content": head_parts if len(head_parts) > 1 else head_parts[0],
+            })
+
+        # Left-bordered sense box: Style, dotted Usage box, UsageNotes, and labelled metadata rows.
+        box_nodes: list[object] = []
+        style_content, style_lang = _ninjal_field_content(sense, "style")
+        if style_content is not None:
+            row_parts: list[object] = [_span("ninjalLabel", labels["style"], lang=label_lang)]
+            row_parts.append(_span("ninjalValue", style_content, lang=style_lang))
+            box_nodes.append({"tag": "div", "data": {"ninjalRow": ""}, "content": row_parts})
+
+        usage_content, usage_lang = _ninjal_field_content(sense, "usage")
+        if usage_content is not None:
+            box_nodes.append({
+                "tag": "div",
+                "data": {"ninjalUsage": ""},
+                "lang": usage_lang,
+                "content": usage_content,
+            })
+
+        notes_content, notes_lang = _ninjal_field_content(sense, "usageNotes")
+        if notes_content is not None:
+            box_nodes.append({
+                "tag": "div",
+                "data": {"ninjalNotes": ""},
+                "content": [
+                    {
+                        "tag": "div",
+                        "data": {"ninjalNotesHead": ""},
+                        "content": _span("ninjalLabel", labels["usageNotes"], lang=label_lang),
+                    },
+                    {
+                        "tag": "div",
+                        "data": {"ninjalNotesBody": ""},
+                        "lang": notes_lang,
+                        "content": notes_content,
+                    },
+                ],
+            })
+
+        for attr, is_xref in _NINJAL_INLINE_FIELDS:
+            val_content, val_lang = _ninjal_field_content(sense, attr)
+            if val_content is None:
+                continue
+            val_role = "ninjalXref" if is_xref else "ninjalValue"
+            box_nodes.append({
+                "tag": "div",
+                "data": {"ninjalRow": ""},
+                "content": [
+                    _span("ninjalLabel", labels[attr], lang=label_lang),
+                    _span(val_role, val_content, lang=val_lang),
+                ],
+            })
+
+        if box_nodes:
+            sense_nodes.append({
+                "tag": "div",
+                "data": {"ninjalBox": ""},
+                "content": box_nodes,
+            })
+
+        # Connections: green 接続型 header bar + pattern's examples with green ● bullets.
+        for conn in sense.get("connections") or ():
+            if not isinstance(conn, dict):
+                continue
+            conn_nodes: list[object] = []
+            ct_content, ct_lang = _ninjal_field_content(conn, "connectionType")
+            if ct_content is not None:
+                conn_nodes.append({
+                    "tag": "div",
+                    "data": {"ninjalConnHead": ""},
+                    "content": [
+                        _span("ninjalConnBadge", labels["connectionType"], lang=label_lang),
+                        _span("ninjalConnType", ct_content, lang=ct_lang),
+                    ],
+                })
+            ex_items: list[object] = []
+            for ex_meta in conn.get("examples") or ():
+                if not isinstance(ex_meta, dict):
+                    continue
+                ex_idx = ex_meta.get("index")
+                if not isinstance(ex_idx, int) or not (0 <= ex_idx < len(point.examples)):
+                    continue
+                ex = point.examples[ex_idx]
+                ex_parts: list[object] = []
+                scene_content, scene_lang = _ninjal_field_content(ex_meta, "sceneDescription")
+                if scene_content is not None:
+                    ex_parts.append({
+                        "tag": "div",
+                        "data": {"ninjalScene": ""},
+                        "lang": scene_lang,
+                        "content": scene_content,
+                    })
+                ja_raw = ex.japanese_html or ex.japanese
+                ja_content = _ninjal_content(ja_raw)
+                ja_row: list[object] = [_span("ninjalBullet", "●")]
+                if isinstance(ja_content, list):
+                    ja_row.extend(ja_content)
+                elif ja_content is not None:
+                    ja_row.append(ja_content)
+                ex_parts.append({
+                    "tag": "div",
+                    "data": {"ninjalExJa": ""},
+                    "lang": "ja",
+                    "content": ja_row,
+                })
+                if ex.english:
+                    ex_parts.append(_span("en", ex.english, lang="en"))
+                note_content, note_lang = _ninjal_field_content(ex_meta, "exampleNote")
+                if note_content is not None:
+                    ex_parts.append({
+                        "tag": "div",
+                        "data": {"ninjalExNote": ""},
+                        "lang": note_lang,
+                        "content": note_content,
+                    })
+                ex_items.append({
+                    "tag": "div",
+                    "data": {"ninjalExample": ""},
+                    "content": ex_parts,
+                })
+            if ex_items:
+                conn_nodes.append({
+                    "tag": "div",
+                    "data": {"ninjalExamples": ""},
+                    "content": ex_items,
+                })
+            if conn_nodes:
+                sense_nodes.append({
+                    "tag": "div",
+                    "data": {"ninjalConn": ""},
+                    "content": conn_nodes,
+                })
+
+        if sense_nodes:
+            children.append({
+                "tag": "div",
+                "data": {"ninjalSense": ""},
+                "content": sense_nodes,
+            })
+
+    return {
+        "tag": "div",
+        "data": {"ninjalEntry": ""},
+        "content": children,
+    }
+
+
 def _source_block(point: GrammarPoint) -> list[object]:
     """One contributing source's substance, as renderable nodes.
 
@@ -1433,6 +1680,12 @@ def _source_block(point: GrammarPoint) -> list[object]:
     nuance, and notes are never merged across sources or averaged. Returns an
     empty list when this record has nothing to show.
     """
+    if (
+        point.source == "ninjal_bunkei"
+        and isinstance(point.provenance, dict)
+        and isinstance(point.provenance.get("ninjalEntry"), dict)
+    ):
+        return [_ninjal_block(point)]
     body: list[object] = []
     # A source's own register marking (DOJG v2: "Used mainly in written
     # language") qualifies everything the section says, so it comes first.

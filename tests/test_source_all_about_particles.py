@@ -133,7 +133,8 @@ def test_the_article_shows_the_examples_unfolded_and_the_card_folds_them():
 
 
 def test_the_source_can_only_add_to_what_is_published():
-    assert ATTACH_ONLY_ORDER[-1] == "all_about_particles"
+    assert "all_about_particles" in ATTACH_ONLY_ORDER
+    assert ATTACH_ONLY_ORDER.index("nihongo_no_mori") < ATTACH_ONLY_ORDER.index("all_about_particles")
     assert is_publication_neutral("all_about_particles")
 
 

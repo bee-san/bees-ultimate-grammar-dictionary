@@ -32,6 +32,7 @@ TAGS = {"div", "span", "br", "ruby", "rt", "rp", "table", "thead", "tbody", "tfo
         "tr", "td", "th", "ul", "ol", "li", "details", "summary"}
 ROLE_CLASS = {"examples": "inline-examples", "ja": "example-japanese", "en": "example-english", "hl": "emphasis"}
 _HAS_HTML = re.compile(r"<(?:ruby|rt|rp|span|div|p|br|strong|b|em|i|table|ul|ol|li|del|s)\b", re.I)
+_HAS_BLOCK_HTML = re.compile(r"<(?:div|p|br|table|ul|ol|li|details|summary|h[1-6])\b", re.I)
 
 
 def escape(value: object) -> str:
@@ -80,6 +81,16 @@ def prose(text: str | None) -> str:
     if not text:
         return ""
     if _HAS_HTML.search(text):
+        if not _HAS_BLOCK_HTML.search(text):
+            return "".join(
+                "<p>" + "<br>".join(
+                    rich_html(html_to_content(line))
+                    for line in paragraph.split("\n")
+                    if line.strip()
+                ) + "</p>"
+                for paragraph in re.split(r"\n\s*\n", text)
+                if paragraph.strip()
+            )
         return rich_html(html_to_content(text))
     return "".join(f"<p>{escape(paragraph).replace(chr(10), '<br>')}</p>"
                    for paragraph in re.split(r"\n\s*\n", text) if paragraph.strip())
@@ -216,6 +227,155 @@ def homepage(records: list[dict], labels: dict, example_count: int, *, english: 
                  path="en/" if english else "", english=english, alternate=root if english else "en/")
 
 
+_NINJAL_LABELS_JA = {
+    "style": "文体",
+    "usageNotes": "使うときの注意",
+    "commonlyUsedWords": "よく一緒に使う言葉",
+    "orthography": "表記",
+    "alternativeForm": "別の形",
+    "similarExpressions": "似ている表現",
+    "contrastingExpression": "対比表現",
+    "connectionType": "接続型",
+}
+_NINJAL_LABELS_EN = {
+    "style": "Style",
+    "usageNotes": "Usage notes",
+    "commonlyUsedWords": "Commonly used with",
+    "orthography": "Orthography",
+    "alternativeForm": "Alternative forms",
+    "similarExpressions": "Similar expressions",
+    "contrastingExpression": "Contrasting expressions",
+    "connectionType": "Connection",
+}
+_NINJAL_INLINE_FIELDS = (
+    ("commonlyUsedWords", False),
+    ("orthography", False),
+    ("alternativeForm", False),
+    ("similarExpressions", True),
+    ("contrastingExpression", True),
+)
+
+
+def _ninjal_fragment(container: dict, attr: str) -> tuple[str, str]:
+    html_val = container.get(f"{attr}Html")
+    if isinstance(html_val, str) and html_val.strip():
+        rendered = rich_html(html_to_content(html_val)).replace("\n", "<br>")
+        return rendered, "ja"
+    plain_val = container.get(attr)
+    if isinstance(plain_val, str) and plain_val.strip():
+        lang = "en" if re.search(r"[A-Za-z]{3,}", plain_val) else "ja"
+        rendered = rich_html(html_to_content(plain_val)).replace("\n", "<br>")
+        return rendered, lang
+    return "", "ja"
+
+
+def ninjal_html(point: dict, *, english: bool = False) -> str:
+    """Render NINJAL's structured v2 layout for an article page (without repeating flat fields)."""
+    entry = point.get("provenance", {}).get("ninjalEntry")
+    if not isinstance(entry, dict):
+        return ""
+    is_en = english and bool(point.get("provenance", {}).get("englishTranslation"))
+    labels = _NINJAL_LABELS_EN if is_en else _NINJAL_LABELS_JA
+    label_lang = "en" if is_en else "ja"
+    examples = point.get("examples") or []
+
+    parts: list[str] = ['<div class="ninjal-entry">']
+    title_html, _ = _ninjal_fragment(entry, "title")
+    reading = entry.get("reading")
+    reading_html = f'<span class="ninjal-reading">（{escape(reading)}）</span>' if reading else ""
+    if title_html:
+        parts.append(f'<div class="ninjal-header" lang="ja">{title_html}{reading_html}</div>')
+
+    for sense in entry.get("senses") or ():
+        if not isinstance(sense, dict):
+            continue
+        parts.append('<div class="ninjal-sense">')
+        head_bits: list[str] = []
+        if isinstance(sense.get("number"), int):
+            head_bits.append(f'<span class="ninjal-sense-num">{sense["number"]}</span>')
+        cat_html, cat_lang = _ninjal_fragment(sense, "category")
+        if cat_html:
+            head_bits.append(f'<span class="ninjal-category" lang="{cat_lang}">{cat_html}</span>')
+        level = sense.get("level")
+        if isinstance(level, int) and 1 <= level <= 5:
+            head_bits.append(f'<span class="ninjal-stars" aria-label="NINJAL level {level} of 5">{"★" * level}</span>')
+        if head_bits:
+            parts.append(f'<div class="ninjal-sense-head">{"".join(head_bits)}</div>')
+
+        box_bits: list[str] = []
+        style_html, style_lang = _ninjal_fragment(sense, "style")
+        if style_html:
+            box_bits.append(
+                f'<div class="ninjal-row"><span class="ninjal-label" lang="{label_lang}">{escape(labels["style"])}</span>'
+                f'<span class="ninjal-value" lang="{style_lang}">{style_html}</span></div>'
+            )
+        usage_html, usage_lang = _ninjal_fragment(sense, "usage")
+        if usage_html:
+            box_bits.append(f'<div class="ninjal-usage" lang="{usage_lang}">{usage_html}</div>')
+        notes_html, notes_lang = _ninjal_fragment(sense, "usageNotes")
+        if notes_html:
+            box_bits.append(
+                f'<div class="ninjal-notes"><div class="ninjal-notes-head">'
+                f'<span class="ninjal-label" lang="{label_lang}">{escape(labels["usageNotes"])}</span></div>'
+                f'<div class="ninjal-notes-body" lang="{notes_lang}">{notes_html}</div></div>'
+            )
+        for attr, is_xref in _NINJAL_INLINE_FIELDS:
+            val_html, val_lang = _ninjal_fragment(sense, attr)
+            if not val_html:
+                continue
+            cls = "ninjal-xref" if is_xref else "ninjal-value"
+            box_bits.append(
+                f'<div class="ninjal-row"><span class="ninjal-label" lang="{label_lang}">{escape(labels[attr])}</span>'
+                f'<span class="{cls}" lang="{val_lang}">{val_html}</span></div>'
+            )
+        if box_bits:
+            parts.append(f'<div class="ninjal-box">{"".join(box_bits)}</div>')
+
+        for conn in sense.get("connections") or ():
+            if not isinstance(conn, dict):
+                continue
+            conn_bits: list[str] = []
+            ct_html, ct_lang = _ninjal_fragment(conn, "connectionType")
+            if ct_html:
+                conn_bits.append(
+                    f'<div class="ninjal-conn-head">'
+                    f'<span class="ninjal-conn-badge" lang="{label_lang}">{escape(labels["connectionType"])}</span>'
+                    f'<span class="ninjal-conn-type" lang="{ct_lang}">{ct_html}</span></div>'
+                )
+            ex_bits: list[str] = []
+            for ex_meta in conn.get("examples") or ():
+                if not isinstance(ex_meta, dict):
+                    continue
+                idx = ex_meta.get("index")
+                if not isinstance(idx, int) or not (0 <= idx < len(examples)):
+                    continue
+                ex = examples[idx]
+                item_bits: list[str] = []
+                scene_html, scene_lang = _ninjal_fragment(ex_meta, "sceneDescription")
+                if scene_html:
+                    item_bits.append(f'<div class="ninjal-scene" lang="{scene_lang}">{scene_html}</div>')
+                ja_src = ex.get("japanese_html") or ex.get("japanese") or ""
+                ja_rendered = rich_html(html_to_content(ja_src)).replace("\n", "<br>")
+                item_bits.append(
+                    f'<div class="ninjal-ex-ja example-japanese" lang="ja">'
+                    f'<span class="ninjal-bullet" aria-hidden="true">●</span>{ja_rendered}</div>'
+                )
+                if ex.get("english"):
+                    item_bits.append(f'<p class="example-english" lang="en">{escape(ex["english"])}</p>')
+                ex_note_html, ex_note_lang = _ninjal_fragment(ex_meta, "exampleNote")
+                if ex_note_html:
+                    item_bits.append(f'<div class="ninjal-ex-note" lang="{ex_note_lang}">{ex_note_html}</div>')
+                ex_bits.append(f'<li class="ninjal-example">{"".join(item_bits)}</li>')
+            if ex_bits:
+                conn_bits.append(f'<ul class="ninjal-examples">{"".join(ex_bits)}</ul>')
+            if conn_bits:
+                parts.append(f'<div class="ninjal-conn">{"".join(conn_bits)}</div>')
+
+        parts.append("</div>")
+    parts.append("</div>")
+    return "".join(parts)
+
+
 def fields_html(point: dict) -> str:
     sections = []
     seen = set()
@@ -326,7 +486,13 @@ def point_page(entry: dict, labels: dict, original: dict, *, english: bool, figu
             register = point.get("provenance", {}).get("register")
             if isinstance(register, str) and register.strip():
                 level += f'<span class="register">{escape(register.strip())}</span>'
-            explanation, placed = inline_figures(fields_html(point), point, figures or {}, root)
+            has_ninjal = source == "ninjal_bunkei" and isinstance(point.get("provenance", {}).get("ninjalEntry"), dict)
+            if has_ninjal:
+                explanation, placed = ninjal_html(point, english=english), set()
+                examples_block = ""
+            else:
+                explanation, placed = inline_figures(fields_html(point), point, figures or {}, root)
+                examples_block = examples_html(point.get("examples", []))
             figure = figure_html(point, figures or {}, root, labels, placed)
             alias = point.get("provenance", {}).get("aliasOf")
             if not explanation and alias:
@@ -334,7 +500,12 @@ def point_page(entry: dict, labels: dict, original: dict, *, english: bool, figu
             if not explanation and not point.get("examples") and not figure:
                 explanation = '<p>This source lists the form without an explanation.</p>'
             original_point = original_points.get(point.get("row_uid") or point["source_id"], point)
-            original_disclosure = f'<details class="original"><summary>Read the original source text</summary>{fields_html(original_point)}</details>' if translation else ''
+            original_body = (
+                ninjal_html(original_point, english=False)
+                if has_ninjal
+                else fields_html(original_point)
+            )
+            original_disclosure = f'<details class="original"><summary>Read the original source text</summary>{original_body}</details>' if translation else ''
             lesson_title = point.get("provenance", {}).get("lessonTitle") if source == "imabi" else None
             title = lesson_title or point.get("provenance", {}).get("sectionTitle")
             heading = (f'<h3 class="sense-heading">{escape(title)}</h3>' if title else
@@ -349,7 +520,7 @@ def point_page(entry: dict, labels: dict, original: dict, *, english: bool, figu
                     heading += f'<a class="upstream-link" href="{escape(page_url)}" rel="noreferrer">Read this source entry ↗</a>'
             row_id = escape(point.get("row_uid") or point["source_id"])
             also = "".join(also_filed(repeat, point) for repeat in folded)
-            senses.append(f'<div class="sense" data-source-row="{row_id}">{heading}<div class="sense-meta">{level}{translation_badge}</div>{figure}{explanation}{examples_html(point.get("examples", []))}{also}{original_disclosure}</div>')
+            senses.append(f'<div class="sense" data-source-row="{row_id}">{heading}<div class="sense-meta">{level}{translation_badge}</div>{figure}{explanation}{examples_block}{also}{original_disclosure}</div>')
         provenance = points[0].get("provenance", {})
         links = [provenance.get("url"), provenance.get("lessonUrl"), provenance.get("pageUrl"), *provenance.get("producerLinks", [])]
         upstream = next((safe_url(link) for link in links if safe_url(link)), '')
@@ -360,7 +531,7 @@ def point_page(entry: dict, labels: dict, original: dict, *, english: bool, figu
     variants = ', '.join(entry['variants'])
     body = f'''<div class="entry-wrap wrap"><a class="back-link" href="{home}#library">← Back to the library</a><div class="entry-intro"><div class="eyebrow">A CLOSER LOOK</div>
 <h1 lang="ja">{escape(entry['expression'])}</h1>{f'<p class="entry-reading" lang="ja">{escape(record["reading"])}</p>' if record['reading'] else ''}
-<p class="entry-meaning">{escape(record['summary'])}</p><div class="entry-meta">{badges}<span>{len(points_by_source)} source perspectives</span>{'<span class="translation-badge">English edition</span>' if english else ''}</div>
+<p class="entry-meaning">{escape(record['summary'])}</p><div class="entry-meta">{badges}<span>{len(points_by_source)} {'source perspective' if len(points_by_source) == 1 else 'source perspectives'}</span>{'<span class="translation-badge">English edition</span>' if english else ''}</div>
 {f'<p class="variants">Also found as <span lang="ja">{escape(variants)}</span></p>' if variants else ''}</div>
 <div class="entry-layout"><article class="entry-content">{''.join(sections)}</article><aside class="entry-sidebar"><div class="toc"><span class="eyebrow">IN THIS ENTRY</span>{''.join(toc)}<div class="toc-note">One grammar point, different perspectives. Each explanation keeps its own source.</div>
 <button type="button" id="furigana-toggle" aria-pressed="false">Hide furigana</button></div></aside></div></div>'''

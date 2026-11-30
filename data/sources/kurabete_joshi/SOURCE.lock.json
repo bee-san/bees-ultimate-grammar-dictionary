@@ -1,0 +1,27 @@
+{
+  "source": "kurabete_joshi",
+  "acquiredAt": "2026-11-30T17:36:00Z",
+  "note": "Reviewed transcription of くらべてわかる てにをは日本語助詞辞典 (佐伯玲子・影島充紀・井関幸・清島千春・氏原庸子, Jリサーチ出版, 2024): 112 substantive particle/prefix/suffix entries (plus 3 printed cross-reference stubs in Group 6), 899 basic examples and 973 classroom examples (授業用例文集). Transcribed from the fixed-layout EPUB's 230 content pages; the page images are not committed. Non-commercial learning use only.",
+  "files": {
+    "entries.jsonl": {
+      "sha256": "1a749cc81298352006bd61f462842cb5e803cf2a89c080e74d2bf438a4045415",
+      "byteCount": 367724
+    },
+    "class-examples.jsonl": {
+      "sha256": "3a9c6d857682072509caf6ef641bdabf4400161e9149b21c1b15231e32e9ed21",
+      "byteCount": 112804
+    }
+  },
+  "provenance": {
+    "book": "くらべてわかる てにをは日本語助詞辞典",
+    "authors": [
+      "佐伯玲子",
+      "影島充紀",
+      "井関幸",
+      "清島千春",
+      "氏原庸子"
+    ],
+    "publisher": "Jリサーチ出版",
+    "sourceEpubSha256": "3e6a1b94919f84ac7ffe6b356a7a6e51b3c0cb949a1e8212552d6ca50628c32f"
+  }
+}

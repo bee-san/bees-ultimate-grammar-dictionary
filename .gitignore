@@ -33,6 +33,8 @@ SHA256SUMS
 # NINJAL's CC BY 4.0 database, whose repository is not reliably reachable.
 !/data/sources/all_about_particles/all_about_particles.zip
 !/data/sources/kurabete/kurabete.zip
+!/data/sources/kurabete_joshi/entries.jsonl
+!/data/sources/kurabete_joshi/class-examples.jsonl
 !/data/sources/nihongo_no_mori/N1-reviewed-grammar.jsonl
 !/data/sources/nihongo_no_mori/N2-reviewed-grammar.jsonl
 !/data/sources/nihongo_no_mori/N3-reviewed-grammar.jsonl

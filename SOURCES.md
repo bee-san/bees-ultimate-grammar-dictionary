@@ -35,6 +35,7 @@ result matches the committed snapshot.
 | くらべてわかる | Committed: a local archive with no public download |
 | 日本語の森 | Committed: a reviewed transcription handoff with no public download |
 | All About Particles | Committed: a local archive with no public download |
+| くらべてわかる 助詞辞典 | Committed: a reviewed transcription with no public download |
 
 When a pinned download disappears, commit the locked file (it is already
 verified by digest) and drop its `url`, rather than letting the rebuild break.
@@ -143,8 +144,24 @@ back in its directory.
 - Extraction: 1,049 points, 932 with examples (all with English translations)
 
 ### NINJAL — 日本語文型データベース
-- Source: NINJAL (National Institute for Japanese Language and Linguistics), DOI 10.15084/0002000610
-- Grammar pattern database, Japanese
+- Source: NINJAL (National Institute for Japanese Language and Linguistics), version 2026.01.26,
+  DOI 10.15084/0002000610, editors Prashant Pardeshi and Yuriko Sunakawa (CC BY 4.0).
+- 800 sentence patterns, 958 senses, 1,988 connections and 9,552 examples, extracted directly
+  from the committed official XML (`data/sources/ninjal_bunkei/nihongo_bunkei_database20260126.zip`).
+- Since 2026.11.30.2, cards and website articles render the complete structured NINJAL layout
+  inspired by `W1ght/ninjal-bunkei-yomitan`: furigana (`<ruby>`) across headings, explanations,
+  metadata and examples; sense numbers, semantic categories (`SenceCategory`) and NINJAL
+  difficulty stars (`Level` 1–5, never coerced onto JLPT); all sense fields (`Style` / 文体,
+  `Usage`, `UsageNotes` / 使うときの注意, `CommonlyUsedWordsTogether` / よく一緒に使う言葉,
+  `Orthography` / 表記, `AlternativeForm` / 別の形, `SimilarExpressions` / 似ている表現,
+  `ContrastingExpression` / 対比表現); and per-connection (`接続型`) examples with
+  `SceneDescription` and `ExampleNote`. The two upstream `</s/>` typos and the malformed title
+  for `〜と言っても過言ではない` are repaired in the structured layout while preserving every
+  published flat field and keymap identity. The single entry-level `Category` placeholder
+  (`分類未定` on `〜といったら`) is recorded in provenance and omitted from display.
+- Monolingual Japanese; prose fields (`SenceCategory`, `Style`, `Usage`, `UsageNotes`,
+  `ConnectionType`, `SceneDescription`, `ExampleNote`) and all 9,552 examples are translated
+  in the English edition while keeping Japanese lexical cross-references and furigana intact.
 
 ### 日本語NET — JLPT文法解説まとめ
 - Source: scraped from nihongokyoshi-net.com (replaces aiko-tanaka/Grammar-Dictionaries `nihongo_kyoushi/` May 2022 data)
@@ -238,6 +255,25 @@ back in its directory.
 - Attach-only and publication-neutral, after 日本語の森. 27 particles join an existing
   point and 42 are separate senses on existing pages. Reviewed popup aliases cover the
   book's other forms; なぞ, なんぞ, ばかし, ばっかし, よりか and ねぇ are new headwords.
+
+### くらべてわかる てにをは日本語助詞辞典 (Kurabete Joshi)
+- Book: 佐伯玲子・影島充紀・井関幸・清島千春・氏原庸子,
+  『くらべてわかる てにをは日本語助詞辞典』, Jリサーチ出版 (2024). Non-commercial learning use only.
+- Input: a reviewed transcription of the book's 230 content pages (71 numbered TOC sections
+  across 7 particle/affix groups plus 6 `授業用例文集` classroom-example collections), locked by
+  digest in `data/sources/kurabete_joshi/` (`entries.jsonl` and `class-examples.jsonl`). The
+  EPUB page images are not committed.
+- 112 substantive entries (62 particles in Groups 1–5, 48 compound particles in Group 6 — the
+  3 printed cross-reference-only stubs `67-1 〜ても`, `67-2 〜でも`, `67-4 〜のも` are skipped —
+  and 2 affix pairs in Group 7) with 330 functions (`機能`), 496 rules (`公式`, with `○`/`×`
+  judged pairs), 899 basic examples and 973 classroom examples (`授業用例文集`). Group 6 entries
+  retain their `成分` breakdowns; `[接続]` formulas preserve struck-out characters as `<s>…</s>`.
+  Japanese; translated in the English edition (with `○`/`×` judged Japanese sentences retained
+  beside their English translations).
+- Attach-only and publication-neutral, after All About Particles: 21 entries join an existing
+  point, 70 are separate senses on existing pages, and 21 create new points (adding 15 compound-
+  particle headwords: かと, かなあ, かね, かねえ, にさえ, にしか, にすら, にのみ, にばかり, ねえ,
+  のね, のも, へと, よりは, をも). No published headword, URL or redirect changed.
 
 ## Attribution
 - Preserve per-source label on every merged entry: a statement is never detached

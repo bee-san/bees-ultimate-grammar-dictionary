@@ -1153,6 +1153,189 @@ STYLES_CSS += """
   font-size: 0.8em;
   color: var(--text-color-light2, inherit);
 }
+
+/* ----------------------------------------------------------- NINJAL v2 */
+/* Structured NINJAL layout (inspired by W1ght/ninjal-bunkei-yomitan): centred
+   title with reading, category + difficulty stars, left-bordered sense box
+   (style, dotted usage box, bordered metadata labels) and green 接続型 bars
+   heading each pattern's examples with full furigana. */
+[data-sc-ninjal-entry] {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+}
+[data-sc-ninjal-header] {
+  color: #2585bd;
+  font-size: 1.4em;
+  font-weight: 500;
+  text-align: center;
+  margin-bottom: 0.5em;
+  line-height: 1.5;
+}
+[data-sc-ninjal-reading] {
+  font-size: 0.72em;
+  font-weight: 400;
+  margin-left: 0.25em;
+}
+[data-sc-ninjal-sense] {
+  margin-top: 0.45em;
+}
+[data-sc-ninjal-sense] + [data-sc-ninjal-sense] {
+  margin-top: 1.15em;
+  padding-top: 0.9em;
+  border-top: 1px solid var(--bugd-control-edge);
+}
+[data-sc-ninjal-sense-head] {
+  margin-bottom: 0.45em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25em 0.45em;
+}
+[data-sc-ninjal-sense-num] {
+  display: inline-block;
+  font-size: 0.9em;
+  font-weight: 700;
+  border: 1px solid #126ca8;
+  border-radius: 3px;
+  padding: 0.1em 0.45em;
+  background: #126ca8;
+  color: #fff;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+[data-sc-ninjal-category] {
+  font-weight: 700;
+  font-size: 1.06em;
+  color: var(--text-color, inherit);
+}
+[data-sc-ninjal-stars] {
+  color: #6b9a0f;
+  font-size: 1.1em;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+[data-sc-ninjal-box] {
+  border-left: 5px solid #6db4ec;
+  padding: 0.5em 0 0.15em 0.85em;
+  margin-left: 0.1em;
+}
+[data-sc-ninjal-usage] {
+  padding: 0.35em 0.55em;
+  margin-bottom: 0.65em;
+  font-weight: 700;
+  border: 1px dotted currentColor;
+  background: rgba(77, 160, 214, 0.16);
+  border-radius: 2px;
+}
+[data-sc-ninjal-row] {
+  margin-bottom: 0.55em;
+}
+[data-sc-ninjal-notes] {
+  margin-bottom: 0.65em;
+}
+[data-sc-ninjal-notes-head] {
+  margin-bottom: 0.2em;
+}
+[data-sc-ninjal-notes-body] {
+  padding-left: 0.1em;
+}
+[data-sc-ninjal-label] {
+  display: inline-block;
+  font-size: 0.88em;
+  font-weight: 700;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  padding: 0.12em 0.42em;
+  margin-right: 0.55em;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+[data-sc-ninjal-xref] {
+  text-decoration: underline dotted currentColor;
+  text-underline-offset: 0.18em;
+}
+[data-sc-ninjal-conn] {
+  margin-top: 0.95em;
+}
+[data-sc-ninjal-conn-head] {
+  padding-bottom: 0.2em;
+  margin-bottom: 0.55em;
+  border-bottom: 3px solid #8fc31f;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25em 0.55em;
+}
+[data-sc-ninjal-conn-badge] {
+  display: inline-block;
+  font-size: 0.88em;
+  font-weight: 700;
+  border: 1px solid #8fc31f;
+  border-radius: 3px;
+  padding: 0.12em 0.42em;
+  background: #c6ea79;
+  color: #000;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+[data-sc-ninjal-conn-type] {
+  font-weight: 700;
+  font-size: 1.06em;
+  color: var(--text-color, inherit);
+}
+[data-sc-ninjal-example] {
+  margin-bottom: 0.6em;
+}
+[data-sc-ninjal-example]:last-child {
+  margin-bottom: 0;
+}
+[data-sc-ninjal-scene] {
+  margin-left: 1.2em;
+  margin-bottom: 0.12em;
+  font-size: 0.88em;
+  font-style: italic;
+  color: var(--bugd-muted);
+}
+[data-sc-ninjal-ex-ja] {
+  padding-left: 1.2em;
+  line-height: 2;
+}
+[data-sc-ninjal-bullet] {
+  color: #6b9a0f;
+  font-weight: 700;
+  margin-left: -1.2em;
+  margin-right: 0.4em;
+}
+[data-sc-ninjal-example] [data-sc-en] {
+  margin-left: 1.2em;
+  margin-top: 0.12em;
+}
+[data-sc-ninjal-ex-note] {
+  margin-left: 1.2em;
+  margin-top: 0.12em;
+  font-size: 0.88em;
+  font-style: italic;
+  color: var(--bugd-muted);
+}
+@media (forced-colors: active) {
+  [data-sc-ninjal-header],
+  [data-sc-ninjal-stars],
+  [data-sc-ninjal-bullet] {
+    color: CanvasText;
+  }
+  [data-sc-ninjal-box],
+  [data-sc-ninjal-conn-head] {
+    border-color: CanvasText;
+  }
+  [data-sc-ninjal-sense-num],
+  [data-sc-ninjal-conn-badge],
+  [data-sc-ninjal-usage] {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+  }
+}
 """
 
 

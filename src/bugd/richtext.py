@@ -195,7 +195,8 @@ _PARA_BREAK = re.compile(r"[ \t\u3000]*\n(?:[ \t\u3000]*\n)+[ \t\u3000]*")
 #: anchors on the START of the following line, so an enumerator used as an
 #: inline reference (`同時動作（N４）`, `例文（７）（８）`) keeps collapsing.
 _LIST_BREAK = re.compile(
-    r"[ \t\u3000]*\n[ \t\u3000]*(?=(?:[１-９][）)]|[①-⑳❶-❿]|\([1-9]\)|[1-9]\)))"
+    r"[ \t\u3000]*\n[ \t\u3000]*(?=(?:[１-９][）)]|[①-⑳❶-❿]|\([1-9]\)|[1-9]\)"
+    r"|(?:公式\s*[0-9０-９]*|Rule(?:\s+\d+)?|Formula(?:\s+\d+)?)[：:]))"
 )
 #: A single newline whose NEXT line opens a DIALOGUE TURN. These sources publish a
 #: two-speaker exchange with one hard break per turn and no blank line, so the
@@ -225,7 +226,7 @@ _SOFT_BREAK = re.compile(r"[ \t\u3000]*\n[ \t\u3000]*")
 #: an INLINE reference the producer soft-wrapped before (`同時動作\n（N４）のほかに`),
 #: not a block of its own. An ASCII parenthesised enumerator that really does open
 #: a list item is already handled by `_LIST_BREAK`.
-_MARKER_OPEN = re.compile(r"[【〈《→⇒⇔←＝=※＊・…｜|]")
+_MARKER_OPEN = re.compile(r"[【〈《→⇒⇔←↓↑＝=※＊・…｜|○×△]")
 #: The line PRECEDING a soft wrap closed a sentence or an annotation block, so the
 #: next line starts a new one and the break is semantic.
 _SENTENCE_END = re.compile(r"[。！？!?：:；;】〉》］\]）)」』]")

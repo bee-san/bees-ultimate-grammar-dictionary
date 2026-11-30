@@ -44,8 +44,9 @@ def test_every_source_record_has_a_japanese_lookup_and_retains_original_content(
     plan = lookup_plan(before, load_overrides())
     # 10,106 records with text plus 153 picture-only 絵でわかる日本語 posts
     # (2026.11.28: +375 日本語の森, +216 DOJG v2 spellings; 2026.11.30: +69 All
-    # About Particles; 2026.11.30.1: +15 restored 絵でわかる日本語 senses).
-    assert len(plan) == 10343
+    # About Particles; 2026.11.30.1: +15 restored 絵でわかる日本語 senses;
+    # 2026.11.30.2: +112 くらべてわかる てにをは日本語助詞辞典).
+    assert len(plan) == 10455
     grouped = grouped_entries(after)
     present = {form: {identity(p) for p in row["contributions"]}
                for form, row in grouped.items() if is_japanese_form(form)}

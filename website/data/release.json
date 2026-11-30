@@ -1,5 +1,5 @@
 {
-  "revision": "2026.11.30",
+  "revision": "2026.11.30.1",
   "sources": [
     "aiueo",
     "all_about_particles",
@@ -26,7 +26,7 @@
     "bunpro": 964,
     "dojg": 750,
     "donna_toki": 660,
-    "edewakaru": 1331,
+    "edewakaru": 1346,
     "hjgp": 924,
     "hjgp_en": 932,
     "imabi": 495,
@@ -41,41 +41,41 @@
   "imabiLookupLessons": 495,
   "imabiLookupTerms": 1400,
   "illustrations": {
-    "pictures": 969,
+    "pictures": 982,
     "byteCount": {
-      "dictionary": 14395687,
-      "website": 99481726
+      "dictionary": 14576582,
+      "website": 100778474
     },
-    "illustratedRecords": 1758,
+    "illustratedRecords": 1773,
     "illustratedRecordsBySource": {
       "dojg": 18,
-      "edewakaru": 1740
+      "edewakaru": 1755
     },
     "pictureOnlyRecords": 300,
     "packedInArchives": {
-      "bees-ultimate-grammar-dictionary.zip": 961,
-      "bees-ultimate-grammar-dictionary-en.zip": 961
+      "bees-ultimate-grammar-dictionary.zip": 974,
+      "bees-ultimate-grammar-dictionary-en.zip": 974
     }
   },
   "assets": {
     "bees-ultimate-grammar-dictionary.zip": {
-      "sha256": "682926f8ca652574e0b5bda0b23ee3aabd589d37decc58d328090244980f0d59",
-      "byteCount": 33496326
+      "sha256": "c33378f9792c7b80a557335329ff8c64b2d0d477a2c50f6010d900c3e0579b5b",
+      "byteCount": 33779207
     },
     "bees-ultimate-grammar-dictionary-en.zip": {
-      "sha256": "815d29e4665f9b07ea42f76bb1a78531040e80e9d51ebdcd0a50fa699481b297",
-      "byteCount": 34701654
+      "sha256": "de55bffeb912f77f9d1550162f1af857f32f630f735ccbd1c32fecf9a03a800c",
+      "byteCount": 35027054
     },
     "index.json": {
-      "sha256": "78a6abb28e108fc4603212ac8610ac4204c931c3654943ead487e150765d9951",
-      "byteCount": 1261
+      "sha256": "68db7d4ad5a1b801c4d969266368250f394a8920daae96dbaeff82f619ce9a4a",
+      "byteCount": 1263
     },
     "index.en.json": {
-      "sha256": "22fe0436a1fb46ba3ff12fa526fc105bb9cb8cc9635c5b3bc0ad3f0cc149370f",
-      "byteCount": 1382
+      "sha256": "dc420a43eca498919f9eb0022e703d9d568a7c02c30f5d6cee73c8f6d796084f",
+      "byteCount": 1384
     },
     "SHA256SUMS": {
-      "sha256": "a4c7eb13b36031b6753007ee50b7cd8b215b455c50d2ff860232c4be06455736",
+      "sha256": "1eff72fceaf25e18f97db3f49b76edd4cb7840d3070c36de0ac7a9feefed378a",
       "byteCount": 209
     }
   }

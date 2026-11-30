@@ -1,5 +1,5 @@
 {
-  "revision": "2026.11.30",
+  "revision": "2026.11.30.1",
   "models": [
     "claude-haiku-5-5",
     "gpt-6-luna"
@@ -23,15 +23,15 @@
     "yokubi"
   ],
   "entries": 7982,
-  "translations": 54145,
+  "translations": 54894,
   "files": {
     "corpus.json.gz": {
-      "sha256": "1aa2dedd63610bdbc304a10555ba5524522b7db6584df14372dafc71e500f77e",
-      "byteCount": 12992636
+      "sha256": "7c1286ce843d1fb74a35f72edface4a1879a49b8ea0c2d09da5cea1052ddc54c",
+      "byteCount": 13080438
     },
     "translations.en.json.gz": {
-      "sha256": "92098519f63f40822022222512b8271f17754954848e223830483731ef9f0c21",
-      "byteCount": 5091230
+      "sha256": "d1848774637ea75b02be51605dc00ba21d32406b49e441c92a6c5affe7cf1506",
+      "byteCount": 5244185
     },
     "imabi-lookups.json": {
       "sha256": "160068f47ecebc3e384e5affee6cc8e97ffab300464f65a2d740e6a1c22b034a",
@@ -50,11 +50,11 @@
       "byteCount": 266157
     },
     "illustrations.json": {
-      "sha256": "cb5ae0145175b726930eb115fb51c0b13b3ea954992f819d235ef54e3aa05bf3",
-      "byteCount": 580241
+      "sha256": "3ae465e564b5bffe101017ddcb3805823c8df5f40c72e032267928817673ebef",
+      "byteCount": 588030
     }
   },
-  "illustrations": 969,
+  "illustrations": 982,
   "restoredImabiLessons": [
     "535"
   ]

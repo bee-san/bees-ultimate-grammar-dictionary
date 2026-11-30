@@ -2094,6 +2094,22 @@
    },
    "width": 480
   },
+  "edewakaru:img2/0bde82c42a1f4cf7fb002ab6321084b2.jpeg": {
+   "dictionary": {
+    "byteCount": 18987,
+    "file": "edewakaru/0bde82c42a1f4cf7fb002ab6321084b2.avif",
+    "sha256": "58c60e2ba27f48b327e8a49525acbbee4d436469890bb0ca04b38d4828f1c9d8"
+   },
+   "height": 680,
+   "sourceByteCount": 121745,
+   "sourceSha256": "4cea41189b2034cee8e924ba19b8e2f43afc264707a49573cff80b4ee405901f",
+   "website": {
+    "byteCount": 121745,
+    "file": "edewakaru/0bde82c42a1f4cf7fb002ab6321084b2.jpeg",
+    "sha256": "4cea41189b2034cee8e924ba19b8e2f43afc264707a49573cff80b4ee405901f"
+   },
+   "width": 480
+  },
   "edewakaru:img2/0c343873b19473b97672275cc990b597.jpeg": {
    "dictionary": {
     "byteCount": 19078,
@@ -4446,6 +4462,22 @@
    },
    "width": 480
   },
+  "edewakaru:img2/39d750c37b905112c5fc7ef84f2b3b71.jpeg": {
+   "dictionary": {
+    "byteCount": 17695,
+    "file": "edewakaru/39d750c37b905112c5fc7ef84f2b3b71.avif",
+    "sha256": "d85c8cff8f7047b467e653b06f3a17d34e31782bb5e4c30069378c9e328c4a84"
+   },
+   "height": 680,
+   "sourceByteCount": 118690,
+   "sourceSha256": "ce96fd1fd24b398536a3a6677e5e1421eac098e11515821e100d0c22a7c5b4d3",
+   "website": {
+    "byteCount": 118690,
+    "file": "edewakaru/39d750c37b905112c5fc7ef84f2b3b71.jpeg",
+    "sha256": "ce96fd1fd24b398536a3a6677e5e1421eac098e11515821e100d0c22a7c5b4d3"
+   },
+   "width": 480
+  },
   "edewakaru:img2/3a97d3566baabfbd11e8dd94c97eda83.jpeg": {
    "dictionary": {
     "byteCount": 12041,
@@ -5403,6 +5435,22 @@
     "byteCount": 114488,
     "file": "edewakaru/47ed1635af4635d8d23af2d99000c87d.jpeg",
     "sha256": "4ffb7b70b1289b88b8669f718bcd6e21318464d07558872bceeedfc7662ff201"
+   },
+   "width": 480
+  },
+  "edewakaru:img2/4826128230e7bb062e4486486f458a20.jpeg": {
+   "dictionary": {
+    "byteCount": 16574,
+    "file": "edewakaru/4826128230e7bb062e4486486f458a20.avif",
+    "sha256": "fd1f4d87fbfa76fd5887059f3e2b604501b3a629042fd3aee7eb10de3147b0d3"
+   },
+   "height": 680,
+   "sourceByteCount": 110381,
+   "sourceSha256": "e6e660358af360ddfdf242345ecad429307c4611651dd2ef2859c12d0c6d22eb",
+   "website": {
+    "byteCount": 110381,
+    "file": "edewakaru/4826128230e7bb062e4486486f458a20.jpeg",
+    "sha256": "e6e660358af360ddfdf242345ecad429307c4611651dd2ef2859c12d0c6d22eb"
    },
    "width": 480
   },
@@ -6430,6 +6478,22 @@
    },
    "width": 480
   },
+  "edewakaru:img2/5d4305a6e21248832d3016755f0215b9.jpeg": {
+   "dictionary": {
+    "byteCount": 15600,
+    "file": "edewakaru/5d4305a6e21248832d3016755f0215b9.avif",
+    "sha256": "5fe8608ce209ef3fbda93000c625c911db1e385c0c46860213d88256f1723e66"
+   },
+   "height": 680,
+   "sourceByteCount": 109814,
+   "sourceSha256": "c6b7009434bfa4b4c1afffe8cfc6a30fa2226c6873b663872b9b8eb96163bbed",
+   "website": {
+    "byteCount": 109814,
+    "file": "edewakaru/5d4305a6e21248832d3016755f0215b9.jpeg",
+    "sha256": "c6b7009434bfa4b4c1afffe8cfc6a30fa2226c6873b663872b9b8eb96163bbed"
+   },
+   "width": 480
+  },
   "edewakaru:img2/5d7621a6e9ce56910dc67f0f1e22c574.jpeg": {
    "dictionary": {
     "byteCount": 17261,
@@ -7451,6 +7515,22 @@
     "byteCount": 89085,
     "file": "edewakaru/6b444c72b323e131889d7376acaeef87.jpeg",
     "sha256": "ce2d6ebe3c6720427aaaee367d41a04e103b48b681a3150b85ebd7b0230f6245"
+   },
+   "width": 480
+  },
+  "edewakaru:img2/6b711c5daa3cef9ff2e65719454fc339.jpeg": {
+   "dictionary": {
+    "byteCount": 5202,
+    "file": "edewakaru/6b711c5daa3cef9ff2e65719454fc339.avif",
+    "sha256": "f332a5b2013b91e2ffab7ac27a33952d206b691db65d8589b94858a86e6ee5b1"
+   },
+   "height": 171,
+   "sourceByteCount": 27494,
+   "sourceSha256": "18d826da3284872b27f51ecdaad5c6f95e0e8f798b166d480428aa2a98684314",
+   "website": {
+    "byteCount": 27494,
+    "file": "edewakaru/6b711c5daa3cef9ff2e65719454fc339.jpeg",
+    "sha256": "18d826da3284872b27f51ecdaad5c6f95e0e8f798b166d480428aa2a98684314"
    },
    "width": 480
   },
@@ -8638,6 +8718,22 @@
    },
    "width": 480
   },
+  "edewakaru:img2/7f111424afacb6ee064575361365fce5.jpeg": {
+   "dictionary": {
+    "byteCount": 15464,
+    "file": "edewakaru/7f111424afacb6ee064575361365fce5.avif",
+    "sha256": "6def57d990c5b8b9ecfb9a46663f7144d76016af6ef690640fecbc2ad66df536"
+   },
+   "height": 680,
+   "sourceByteCount": 106879,
+   "sourceSha256": "abc7ef803f950c4e6fba0a167aeefd1b11d5af4547535f5f7bbe256651c2421b",
+   "website": {
+    "byteCount": 106879,
+    "file": "edewakaru/7f111424afacb6ee064575361365fce5.jpeg",
+    "sha256": "abc7ef803f950c4e6fba0a167aeefd1b11d5af4547535f5f7bbe256651c2421b"
+   },
+   "width": 480
+  },
   "edewakaru:img2/7f4e24a53e8aaf147dfe550412f3bcdb.jpeg": {
    "dictionary": {
     "byteCount": 18022,
@@ -8715,6 +8811,22 @@
     "byteCount": 126874,
     "file": "edewakaru/811190317626eed010cd5dbe9d075f10.jpeg",
     "sha256": "e44d4b639894973372548fe625526efb7fdfe74952070aea58b4cbc72ab51e5d"
+   },
+   "width": 480
+  },
+  "edewakaru:img2/812dd2d6dcd63ba8a5d09b8f27cb53ba.jpeg": {
+   "dictionary": {
+    "byteCount": 14556,
+    "file": "edewakaru/812dd2d6dcd63ba8a5d09b8f27cb53ba.avif",
+    "sha256": "e14d8689ffe6d19b325a07fa259f0b640354f6ee1031d1d780e070dc62e436f9"
+   },
+   "height": 907,
+   "sourceByteCount": 108233,
+   "sourceSha256": "8bb8cfdb9d58b8238618c994bd93be0e45c0a5e3d0c723994871c62f82608863",
+   "website": {
+    "byteCount": 108233,
+    "file": "edewakaru/812dd2d6dcd63ba8a5d09b8f27cb53ba.jpeg",
+    "sha256": "8bb8cfdb9d58b8238618c994bd93be0e45c0a5e3d0c723994871c62f82608863"
    },
    "width": 480
   },
@@ -9483,6 +9595,22 @@
     "byteCount": 129544,
     "file": "edewakaru/8d014b8fbe3624fa0d88249e0e73bd3d.jpeg",
     "sha256": "428632770dd5bc8474db543e9e4980b566ce5c6f38987d82d28081a7d1760d02"
+   },
+   "width": 480
+  },
+  "edewakaru:img2/8d169d41b210dd3e2732df4ced2bb305.jpeg": {
+   "dictionary": {
+    "byteCount": 5670,
+    "file": "edewakaru/8d169d41b210dd3e2732df4ced2bb305.avif",
+    "sha256": "e6e8a776b11cf517e7159872809cf6fc478be863a45a871afb89f2675d84e30a"
+   },
+   "height": 405,
+   "sourceByteCount": 38329,
+   "sourceSha256": "ff9028606b6e1509741d32e557611bd0d1b4091c520c26b148ee3f43d7dff36b",
+   "website": {
+    "byteCount": 38329,
+    "file": "edewakaru/8d169d41b210dd3e2732df4ced2bb305.jpeg",
+    "sha256": "ff9028606b6e1509741d32e557611bd0d1b4091c520c26b148ee3f43d7dff36b"
    },
    "width": 480
   },
@@ -10414,6 +10542,22 @@
    },
    "width": 480
   },
+  "edewakaru:img2/9d083eb82478be4ee382717c7248e7fb.jpeg": {
+   "dictionary": {
+    "byteCount": 13511,
+    "file": "edewakaru/9d083eb82478be4ee382717c7248e7fb.avif",
+    "sha256": "07cf7f3fc853f6707ad95bfa86c125e8f5fc7dbe7194023e51ee9a58a8d854d1"
+   },
+   "height": 915,
+   "sourceByteCount": 106888,
+   "sourceSha256": "3d02bfbd47c702776a6c69ea7177a9aeb3c47ec0f3c9b8f6e32fe67829e9a2aa",
+   "website": {
+    "byteCount": 106888,
+    "file": "edewakaru/9d083eb82478be4ee382717c7248e7fb.jpeg",
+    "sha256": "3d02bfbd47c702776a6c69ea7177a9aeb3c47ec0f3c9b8f6e32fe67829e9a2aa"
+   },
+   "width": 480
+  },
   "edewakaru:img2/9d1008a20e19a874a9bd0fd1b18c1070.jpeg": {
    "dictionary": {
     "byteCount": 18238,
@@ -10907,6 +11051,22 @@
     "byteCount": 86545,
     "file": "edewakaru/a589e49db7ce6a162d9620d8c35945c6.jpeg",
     "sha256": "e3c79e210818f40a75c01877637776b64eb4b7aeda04ab3c87d15ff80ec88e19"
+   },
+   "width": 480
+  },
+  "edewakaru:img2/a63b3df39105e7df224dce5345be8941.jpeg": {
+   "dictionary": {
+    "byteCount": 13814,
+    "file": "edewakaru/a63b3df39105e7df224dce5345be8941.avif",
+    "sha256": "bc719f1f59567cec19215aeb11cd0f039334c7eef282df13a03a2b92696da8dd"
+   },
+   "height": 680,
+   "sourceByteCount": 96149,
+   "sourceSha256": "4ae3598da93aa051bb58469901e2bc63edc20840d6c71d8a3385e7f62be01a5d",
+   "website": {
+    "byteCount": 96149,
+    "file": "edewakaru/a63b3df39105e7df224dce5345be8941.jpeg",
+    "sha256": "4ae3598da93aa051bb58469901e2bc63edc20840d6c71d8a3385e7f62be01a5d"
    },
    "width": 480
   },
@@ -11582,6 +11742,22 @@
    },
    "width": 480
   },
+  "edewakaru:img2/b3b9c46fef8f1883896e6d00bbca1342.jpeg": {
+   "dictionary": {
+    "byteCount": 18170,
+    "file": "edewakaru/b3b9c46fef8f1883896e6d00bbca1342.avif",
+    "sha256": "03dd606eaa3535b8d2db799e2ea967f5130854a51a25793b5009b8488e0deba6"
+   },
+   "height": 872,
+   "sourceByteCount": 176694,
+   "sourceSha256": "a2ec25796dec7a94a9e8ab32a5a4f2bc288ab657f7ddc4fec94e6fddf26591fc",
+   "website": {
+    "byteCount": 176694,
+    "file": "edewakaru/b3b9c46fef8f1883896e6d00bbca1342.jpeg",
+    "sha256": "a2ec25796dec7a94a9e8ab32a5a4f2bc288ab657f7ddc4fec94e6fddf26591fc"
+   },
+   "width": 480
+  },
   "edewakaru:img2/b46f8c5da334890dc9453b3d6f35c534.jpeg": {
    "dictionary": {
     "byteCount": 15303,
@@ -11998,6 +12174,22 @@
    },
    "width": 480
   },
+  "edewakaru:img2/bdd9cf391ca0c54f278aac58ce6758b6.jpeg": {
+   "dictionary": {
+    "byteCount": 7231,
+    "file": "edewakaru/bdd9cf391ca0c54f278aac58ce6758b6.avif",
+    "sha256": "feef71aee8b7c7a976e9d7ffa74267277e89c473b35fb50767afc60a9cd4f95d"
+   },
+   "height": 450,
+   "sourceByteCount": 53676,
+   "sourceSha256": "c0b00e991ad1536d8cd0008300ed83daf590b900c82949445af1c0d1c83347b2",
+   "website": {
+    "byteCount": 53676,
+    "file": "edewakaru/bdd9cf391ca0c54f278aac58ce6758b6.jpeg",
+    "sha256": "c0b00e991ad1536d8cd0008300ed83daf590b900c82949445af1c0d1c83347b2"
+   },
+   "width": 480
+  },
   "edewakaru:img2/bdfdb6160c969b74e7ed48be4fd17ae7.jpeg": {
    "dictionary": {
     "byteCount": 17273,
@@ -12011,6 +12203,22 @@
     "byteCount": 130767,
     "file": "edewakaru/bdfdb6160c969b74e7ed48be4fd17ae7.jpeg",
     "sha256": "32b0132bc2d9f43acbd4be947b297cbb7d17081f3083e235c8f4a616d179e6ec"
+   },
+   "width": 480
+  },
+  "edewakaru:img2/be34c83d40e74d940adcb914ddee07cc.jpeg": {
+   "dictionary": {
+    "byteCount": 18421,
+    "file": "edewakaru/be34c83d40e74d940adcb914ddee07cc.avif",
+    "sha256": "ef73e3fdc9d6327d00f9fcb064ac829907ed9221921b15e79e71b6d291c449b9"
+   },
+   "height": 680,
+   "sourceByteCount": 121776,
+   "sourceSha256": "a42ed9ad7c1222e1b7f810105e4b8133093b21779660321b98f467422b335415",
+   "website": {
+    "byteCount": 121776,
+    "file": "edewakaru/be34c83d40e74d940adcb914ddee07cc.jpeg",
+    "sha256": "a42ed9ad7c1222e1b7f810105e4b8133093b21779660321b98f467422b335415"
    },
    "width": 480
   },

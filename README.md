@@ -19,7 +19,7 @@ examples. Search by grammar, reading or meaning, and filter by JLPT level or sou
 絵でわかる日本語's illustrations and DoJG's diagrams are shown on the website and in
 the dictionary popup.
 
-Japanese popup lookup covers **all 10,328 source records** across the 16 sources.
+Japanese popup lookup covers **all 10,343 source records** across the 16 sources.
 Grammar notation such as `Nらしい` is indexed under its Japanese text (`らしい`),
 with kana aliases and conjugation support for known endings. Reference articles
 use Japanese topic names. See [lookup coverage and examples](docs/lookup-coverage.md).

@@ -14,15 +14,27 @@ Semantic roles in the structured content:
     entry → meta (表記/読み/接続), preface, sense-list → sense-item →
       sense-title, block(explains), block(examples) → example-line,
       block(keyword), subsense, pattern-list → pattern-item, reference-line
+
+A preface is laid out like a sense, under the producer's own label 基本情報. Up to
+v2026.11.28 its whole text was flattened into `meaning` as one line
+(`基本情報あたかもＮ…説明ある状態を…例文① …`), which 663 records carried as their
+article and 316 cards showed as their headline. It is now parsed like a sense:
+patterns to `structure`, explanations and references to `meaning`, example lines
+to `examples`. Each such record is still aligned on its published text
+(`alignedAs`, see `bugd.keymap.identity_hash`), so none of them moved.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 
+from ..axes import partition_axes
 from ..jsonio import MalformedPayload
+from ..keymap import substance_hash
 from ..model import Example, GrammarPoint
+from ..signature import signature
 from .base import Extractor, ExtractResult, load_source_lock, write_points_jsonl
 from .community import clean
 from .registry import register_extractor
@@ -33,6 +45,8 @@ _FRONT_MATTER = frozenset(
     {"0Index of meaning and function groups", "0Preface", "0User's Guide"}
 )
 _TERM_ROW_LENGTH = 8
+#: The producer's label for every preface; the rest of its content is an ordinary sense.
+PREFACE_TITLE = "基本情報"
 
 
 def _text_of(node: object) -> str:
@@ -179,10 +193,13 @@ def _walk_sense(node: object) -> tuple[str | None, list[str], list[Example], lis
     return title, explanations, examples, patterns
 
 
-def _parse_entry(sc: object) -> tuple[
+def _parse_entry(sc: object, *, flat_preface: bool = False) -> tuple[
     str | None, str | None, list[str], list[Example], list[str]
 ]:
-    """Parse structured content: (meta_kanji, meta_reading, exps, exs, structs)."""
+    """Parse structured content: (meta_kanji, meta_reading, exps, exs, structs).
+
+    `flat_preface` reads a preface as earlier releases did, as one line of text.
+    """
     meta_kanji: str | None = None
     meta_reading: str | None = None
     all_explanations: list[str] = []
@@ -206,10 +223,20 @@ def _parse_entry(sc: object) -> tuple[
                             meta_reading = val
             continue
 
-        if role == "preface":
+        if role == "preface" and flat_preface:
             text = _text_of(child).strip()
             if text:
                 all_explanations.insert(0, text)
+            continue
+
+        if role == "preface":
+            title, exps, exs, pats = _walk_sense(child)
+            if title != PREFACE_TITLE:
+                raise MalformedPayload(f"hjgp: a preface is titled {title!r}")
+            # A preface opens its entry, so its text comes first.
+            all_explanations[:0] = exps
+            all_examples[:0] = exs
+            all_structures[:0] = pats
             continue
 
         if role == "sense-list":
@@ -233,7 +260,7 @@ def _parse_entry(sc: object) -> tuple[
             continue
 
         if role == "entry" or (isinstance(child, dict) and not role):
-            mk, mr, exps, exs, structs = _parse_entry(child)
+            mk, mr, exps, exs, structs = _parse_entry(child, flat_preface=flat_preface)
             if mk and not meta_kanji:
                 meta_kanji = mk
             if mr and not meta_reading:
@@ -243,6 +270,29 @@ def _parse_entry(sc: object) -> tuple[
             all_structures.extend(structs)
 
     return meta_kanji, meta_reading, all_explanations, all_examples, all_structures
+
+
+def _aligned_as_published(point: GrammarPoint, sc: object) -> GrammarPoint:
+    """Pin a record with a preface to the identity its flattened text gave it."""
+    from ..pipeline import point_to_json
+
+    _, _, explanations, examples, structures = _parse_entry(sc, flat_preface=True)
+    flat = dataclasses.replace(
+        point,
+        meaning=clean("\n".join(explanations)) if explanations else None,
+        structure=clean("\n".join(structures)) if structures else None,
+        examples=tuple(examples),
+    )
+    if flat == point:
+        return point
+    record = point_to_json(flat)
+    attachment = signature(flat.structure)
+    pin = {
+        "substanceHash": substance_hash(record),
+        "axes": list(partition_axes(record)),
+        "signature": sorted(attachment) if attachment else None,
+    }
+    return dataclasses.replace(point, provenance={**point.provenance, "alignedAs": pin})
 
 
 @register_extractor
@@ -363,19 +413,18 @@ class HjgpExtractor(Extractor):
             if term_tags:
                 provenance["producerTermTags"] = term_tags
 
-            points.append(
-                GrammarPoint(
-                    source=self.name,
-                    source_id=str(sequence) if sequence else expression,
-                    expression=expr,
-                    reading=rd,
-                    meaning=meaning,
-                    structure=structure,
-                    examples=tuple(examples),
-                    tags=(term_tags,) if term_tags else (),
-                    provenance=provenance,
-                )
+            point = GrammarPoint(
+                source=self.name,
+                source_id=str(sequence) if sequence else expression,
+                expression=expr,
+                reading=rd,
+                meaning=meaning,
+                structure=structure,
+                examples=tuple(examples),
+                tags=(term_tags,) if term_tags else (),
+                provenance=provenance,
             )
+            points.append(_aligned_as_published(point, sc) if sc else point)
 
         write_points_jsonl(self.input_dir, points)
 

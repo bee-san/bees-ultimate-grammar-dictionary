@@ -960,6 +960,55 @@ STYLES_CSS = """\
   margin-top: 0;
 }
 
+/* Examples a source keeps inside its prose, folded under the sense they
+   illustrate (All About Particles; see `bugd.richtext.ROLE_CLASSES`). The
+   examples themselves look like every other example on the card. The fold is a
+   step inside a source, not another source, so it drops the box that separates
+   sources; it keeps the full-height row, chevron and focus ring of a control. */
+[data-sc-prose] details {
+  margin-top: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+[data-sc-prose] summary,
+[data-sc-prose] details[open] > summary {
+  padding-inline: 0.2em;
+  border: 0;
+  background: none;
+  color: var(--bugd-muted);
+}
+
+[data-sc-prose] details > div {
+  padding: 0 0 0.2em;
+}
+
+/* What follows a fold is the next sense, so it opens a new group. A closed
+   fold's full-height row already leaves that gap. */
+[data-sc-prose] details + div {
+  margin-top: 0;
+}
+
+[data-sc-prose] details[open] + div {
+  margin-top: var(--bugd-space-group);
+}
+
+/* These beat the prose list rules above, which restore markers and indent. */
+[data-sc-prose] [data-sc-examples] {
+  margin-top: var(--bugd-space-tight);
+  padding-left: 0;
+  list-style: none;
+}
+
+[data-sc-prose] [data-sc-examples] > [data-sc-example] {
+  margin-top: 0;
+}
+
+/* A note or an `a)` label between two runs of examples. */
+[data-sc-prose] [data-sc-examples] + div {
+  margin-top: var(--bugd-space-group);
+}
+
 /* Per-source attribution: quiet, small, and always last. */
 [data-sc-attribution] {
   font-size: 0.85em;

@@ -30,6 +30,7 @@ FIELD_LABELS = {"meaning": "Meaning", "structure": "How to use it", "nuance": "N
                 "explanation_ja": "Explanation · 日本語"}
 TAGS = {"div", "span", "br", "ruby", "rt", "rp", "table", "thead", "tbody", "tfoot",
         "tr", "td", "th", "ul", "ol", "li", "details", "summary"}
+ROLE_CLASS = {"examples": "inline-examples", "ja": "example-japanese", "en": "example-english", "hl": "emphasis"}
 _HAS_HTML = re.compile(r"<(?:ruby|rt|rp|span|div|p|br|strong|b|em|i|table|ul|ol|li|del|s)\b", re.I)
 
 
@@ -64,7 +65,14 @@ def rich_html(node: object) -> str:
         classes.append("italic")
     if style.get("textDecorationLine") == "line-through":
         classes.append("omitted")
+    # Examples a source keeps inside its prose look like the page's own.
+    classes.extend(ROLE_CLASS[role] for role in node.get("data") or {} if role in ROLE_CLASS)
     attribute = f' class="{" ".join(classes)}"' if classes else ""
+    if node.get("lang"):
+        attribute += f' lang="{escape(node["lang"])}"'
+    if tag == "details":
+        # Folded in the popup; the article is the full text, so it starts open.
+        attribute += " open"
     return f"<{tag}{attribute}>{body}</{tag}>"
 
 
@@ -328,7 +336,8 @@ def point_page(entry: dict, labels: dict, original: dict, *, english: bool, figu
             original_point = original_points.get(point.get("row_uid") or point["source_id"], point)
             original_disclosure = f'<details class="original"><summary>Read the original source text</summary>{fields_html(original_point)}</details>' if translation else ''
             lesson_title = point.get("provenance", {}).get("lessonTitle") if source == "imabi" else None
-            heading = (f'<h3 class="sense-heading">{escape(lesson_title)}</h3>' if lesson_title else
+            title = lesson_title or point.get("provenance", {}).get("sectionTitle")
+            heading = (f'<h3 class="sense-heading">{escape(title)}</h3>' if title else
                        f'<h3 class="sense-heading">Usage {index}</h3>' if len(groups) > 1 else '')
             lesson_url = safe_url(point.get("provenance", {}).get("lessonUrl")) if lesson_title else ''
             if lesson_url:

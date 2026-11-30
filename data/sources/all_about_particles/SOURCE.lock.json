@@ -1,0 +1,11 @@
+{
+  "source": "all_about_particles",
+  "acquiredAt": "2026-11-30T08:53:00Z",
+  "note": "Local Yomitan archive All About Particles.zip, revision 2026-01-09, received inside '(Extract me!) All About Particles A Handbook of Japanese Function Words Naoko Chino.zip': 69 numbered particles under 86 lookup rows, plus one index row (!parti). Book: Naoko Chino, All About Particles: A Handbook of Japanese Function Words. Non-commercial learning use only.",
+  "files": {
+    "all_about_particles.zip": {
+      "sha256": "813de7fe7d7c4638dd0655ed61090d284d517973d137c10d106242726d100ed7",
+      "byteCount": 66892
+    }
+  }
+}

@@ -119,7 +119,7 @@ SOURCE_PRECEDENCE = (
 #: published placement. In one shared pass, a bucket holding one `kurabete` row
 #: and four `nihongo_no_mori` rows (`もの`) would have turned kurabete's joined
 #: row into a separate sense.
-ATTACH_ONLY_ORDER = ("kurabete", "nihongo_no_mori")
+ATTACH_ONLY_ORDER = ("kurabete", "nihongo_no_mori", "all_about_particles")
 ATTACH_ONLY_SOURCES = frozenset(ATTACH_ONLY_ORDER)
 
 #: Late sources added after the 2026.11.08.1 release. Like every attach-only
@@ -130,7 +130,7 @@ ATTACH_ONLY_SOURCES = frozenset(ATTACH_ONLY_ORDER)
 #: it did before they existed (`bugd.unify.build_redirects`): they may append
 #: targets and credits to it, never change its first target or basis. kurabete
 #: and edewakaru's v6 rows predate the rule; their effects are published.
-PUBLICATION_NEUTRAL_SOURCES = frozenset({"nihongo_no_mori"})
+PUBLICATION_NEUTRAL_SOURCES = frozenset({"nihongo_no_mori", "all_about_particles"})
 
 
 def is_publication_neutral(source: str) -> bool:

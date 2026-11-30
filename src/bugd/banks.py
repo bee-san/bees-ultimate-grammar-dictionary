@@ -90,6 +90,7 @@ SENSES_PER_SOURCE = 4
 #: bunpro/dojg/donna_toki/imabi/yokubi explain in English; the rest are Japanese.
 _SOURCE_EXPLANATION_LANG: dict[str, str] = {
     "aiueo": "en",
+    "all_about_particles": "en",
     "bunpro": "en",
     "dojg": "en",
     "donna_toki": "en",
@@ -1492,6 +1493,10 @@ def _sense_label(point: GrammarPoint, ordinal: int, total: int) -> str:
     """
     if point.source == "imabi" and point.provenance.get("lessonTitle"):
         return str(point.provenance["lessonTitle"])
+    if point.provenance.get("sectionTitle"):
+        # The book's own numbered title (`13. Ni に`), which its notes refer to
+        # ("see #13"). Shown even for a single section, so a number can be found.
+        return str(point.provenance["sectionTitle"])
     if total <= 1:
         return ""
     if point.provenance.get("illustrationLabel"):

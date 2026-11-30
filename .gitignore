@@ -31,6 +31,7 @@ SHA256SUMS
 # can rebuild the whole dictionary (`make acquire` fetches the rest; see
 # SOURCES.md): a local archive, a PyGlossary export, a one-off scrape, and
 # NINJAL's CC BY 4.0 database, whose repository is not reliably reachable.
+!/data/sources/all_about_particles/all_about_particles.zip
 !/data/sources/kurabete/kurabete.zip
 !/data/sources/nihongo_no_mori/N1-reviewed-grammar.jsonl
 !/data/sources/nihongo_no_mori/N2-reviewed-grammar.jsonl

@@ -1109,6 +1109,132 @@
       "meaning": "ある事柄の2つの面を対比して述べるときに使います。",
       "structure": "Ｖ普通形＋反面・半面\ni-A普通形＋反面・半面\nna-A普通形＋反面・半面（ただし、「na-Aだ」→「na-Aな＋反面・半面・na-Aである＋反面・半面」）\nN普通形＋反面・半面（ただし，「Nだ」→「Nである＋反面・半面」）\nその他",
       "basis": "NINJAL's own headword prints both spellings (～反面・～半面) and its examples use 半面 (reviewed 2026-11-28)."
+    },
+    {
+      "source": "all_about_particles",
+      "rowUid": "all_about_particles:4",
+      "sourceId": "4",
+      "forms": [
+        "ても",
+        "でも"
+      ],
+      "sourceExpression": "ても",
+      "meaning": null,
+      "structure": null,
+      "basis": "The book's own dictionary files this particle under each of these forms (reviewed 2026-11-30)."
+    },
+    {
+      "source": "all_about_particles",
+      "rowUid": "all_about_particles:10",
+      "sourceId": "10",
+      "forms": [
+        "など",
+        "なんか",
+        "なぞ",
+        "なんぞ"
+      ],
+      "sourceExpression": "など",
+      "meaning": null,
+      "structure": null,
+      "basis": "The book's own dictionary files this particle under each of these forms (reviewed 2026-11-30)."
+    },
+    {
+      "source": "all_about_particles",
+      "rowUid": "all_about_particles:19",
+      "sourceId": "19",
+      "forms": [
+        "くらい",
+        "ぐらい"
+      ],
+      "sourceExpression": "くらい",
+      "meaning": null,
+      "structure": null,
+      "basis": "The book's own dictionary files this particle under each of these forms (reviewed 2026-11-30)."
+    },
+    {
+      "source": "all_about_particles",
+      "rowUid": "all_about_particles:21",
+      "sourceId": "21",
+      "forms": [
+        "ばかり",
+        "ばっかり",
+        "ばかし",
+        "ばっかし"
+      ],
+      "sourceExpression": "ばかり",
+      "meaning": null,
+      "structure": null,
+      "basis": "The book's own dictionary files this particle under each of these forms (reviewed 2026-11-30)."
+    },
+    {
+      "source": "all_about_particles",
+      "rowUid": "all_about_particles:28",
+      "sourceId": "28",
+      "forms": [
+        "けれども",
+        "けれど",
+        "けど",
+        "けども"
+      ],
+      "sourceExpression": "けれども",
+      "meaning": null,
+      "structure": null,
+      "basis": "The book's own dictionary files this particle under each of these forms (reviewed 2026-11-30)."
+    },
+    {
+      "source": "all_about_particles",
+      "rowUid": "all_about_particles:47",
+      "sourceId": "47",
+      "forms": [
+        "ては",
+        "では"
+      ],
+      "sourceExpression": "ては",
+      "meaning": null,
+      "structure": null,
+      "basis": "The book's own dictionary files this particle under each of these forms (reviewed 2026-11-30)."
+    },
+    {
+      "source": "all_about_particles",
+      "rowUid": "all_about_particles:50",
+      "sourceId": "50",
+      "forms": [
+        "より",
+        "よりも",
+        "よりか"
+      ],
+      "sourceExpression": "より",
+      "meaning": null,
+      "structure": null,
+      "basis": "The book's own dictionary files this particle under each of these forms (reviewed 2026-11-30)."
+    },
+    {
+      "source": "all_about_particles",
+      "rowUid": "all_about_particles:54",
+      "sourceId": "54",
+      "forms": [
+        "ね",
+        "ねぇ"
+      ],
+      "sourceExpression": "ね",
+      "meaning": null,
+      "structure": null,
+      "basis": "The book's own dictionary names both forms for this particle; its first example ends in ねぇ (reviewed 2026-11-30)."
+    },
+    {
+      "source": "all_about_particles",
+      "rowUid": "all_about_particles:68",
+      "sourceId": "68",
+      "forms": [
+        "ものか",
+        "もんか",
+        "ものですか",
+        "もんですか"
+      ],
+      "sourceExpression": "ものか",
+      "meaning": null,
+      "structure": null,
+      "basis": "The book's own dictionary files this particle under each of these forms (reviewed 2026-11-30)."
     }
   ]
 }

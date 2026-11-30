@@ -137,6 +137,17 @@ _TAG_STYLE: dict[str, dict[str, Any]] = {
 #: sufficient, and the two can no longer drift apart.
 _TAG_STYLE.update({tag: {"textDecorationLine": "line-through"} for tag in OMISSION_TAGS})
 
+#: Classes an extractor writes to give an example kept inside its prose the
+#: card's own example roles, with the language each declares. Only these classes
+#: mean anything; every other class and attribute is still dropped.
+ROLE_CLASSES: dict[str, tuple[str, str | None]] = {
+    "bugd-examples": ("examples", None),
+    "bugd-example": ("example", None),
+    "bugd-ja": ("ja", "ja"),
+    "bugd-en": ("en", "en"),
+    "bugd-hl": ("hl", None),
+}
+
 #: ...and every omission tag maps to a `span`, for the same reason.
 _TAG_MAP.update({tag: "span" for tag in OMISSION_TAGS})
 
@@ -470,7 +481,7 @@ class _Converter(html.parser.HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self._root: list[Any] = []
-        self._stack: list[tuple[str, list[Any], dict[str, Any] | None]] = []
+        self._stack: list[tuple[str, list[Any], dict[str, Any] | None, tuple[str, str | None] | None]] = []
         self._drop_depth = 0
 
     # -- sinks -------------------------------------------------------------
@@ -498,14 +509,14 @@ class _Converter(html.parser.HTMLParser):
         style = _TAG_STYLE.get(tag)
         if mapped is None:
             # Unknown tag: keep its text, drop the element itself.
-            self._stack.append(("", self._sink, None))
+            self._stack.append(("", self._sink, None, None))
             return
         if mapped == "a":
             # Source anchors are popout/reference markers pointing at the
             # producer's own site; keep the visible text, drop the link.
-            self._stack.append(("", self._sink, None))
+            self._stack.append(("", self._sink, None, None))
             return
-        self._stack.append((mapped, [], style))
+        self._stack.append((mapped, [], style, ROLE_CLASSES.get(dict(attrs).get("class") or "")))
 
     def handle_startendtag(self, tag: str, attrs) -> None:
         if tag.lower() == "br" and not self._drop_depth:
@@ -518,7 +529,7 @@ class _Converter(html.parser.HTMLParser):
             return
         if not self._stack:
             return
-        name, children, style = self._stack.pop()
+        name, children, style, role = self._stack.pop()
         if not name:
             # Transparent element: its children were appended straight to the
             # parent sink, so there is nothing to wrap.
@@ -528,6 +539,10 @@ class _Converter(html.parser.HTMLParser):
             node["content"] = children[0] if len(children) == 1 else children
         if style:
             node["style"] = dict(style)
+        if role:
+            node["data"] = {role[0]: ""}
+            if role[1]:
+                node["lang"] = role[1]
         self._sink.append(node)
 
     def handle_data(self, data: str) -> None:

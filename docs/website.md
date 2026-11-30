@@ -41,8 +41,9 @@ model in CI. Enable GitHub Pages with **GitHub Actions** as its source. Pushes t
 3. Run `make translate-english`. This calls the authenticated `claude` CLI in
    print mode with `--model claude-haiku-5-5`, no tools, no settings and no MCP
    servers. No API key is stored in the repository. Jobs receive only translation
-   input, use a JSON output schema, and validate every returned record id and the
-   answering model before caching the result. Re-running resumes by content hash, and
+   input, use a JSON output schema, and validate every returned record id, a copy
+   of the start of that record's text (so an answer cannot be filed under its
+   neighbour), and the answering model before caching the result. Re-running resumes by content hash, and
    text the committed snapshot already translates is never sent again.
 4. Run `make publish-data REVISION=YYYY.MM.DD[.N]` to update the compressed
    publication snapshot. It requires every registered source and every requested
@@ -64,13 +65,17 @@ headword are skipped. The rest, the 自動詞・他動詞 posts that are picture
 text, are attach-only: they join the finished alignment and never move an
 existing contribution, headword or redirect.
 
+DOJG v2's 14 figures (line diagrams, PNG) come from its locked archive in the same way.
+
 `make publish-data` writes two renditions of every referenced picture into
-`website/data/illustrations/`: the producer's JPEG, unchanged, for the website,
-and AVIF at quality 40 for the dictionaries (`bugd.illustrations.RENDITIONS`).
+`website/data/illustrations/`: the producer's file, unchanged, for the website,
+and a smaller one for the dictionaries: AVIF at quality 40 for JPEG
+illustrations, lossless WebP on white for the transparent PNG diagrams
+(`bugd.illustrations.RENDITIONS`).
 `illustrations.json` pins each file and the manifest pins the catalog. Unchanged
 pictures are not re-encoded. The Pages build verifies those bytes, shows the
-JPEG on each article page and packs the AVIF into both dictionaries under
-`media/`. A card declares each picture at its native size; Yomitan scales it
+website rendition on each article page and packs the other into both
+dictionaries under `media/`. A card declares each picture at its native size; Yomitan scales it
 down to the popup's width. Release verification checks every published and
 packed picture against the catalog and every card's picture path.
 
@@ -101,7 +106,7 @@ through each page's disclosure or switch to the original edition.
 `make` (or `make release`) builds both full editions from the committed snapshot
 and verifies the release. `website/data/release.json` pins the exact archive and
 index bytes. Verification also reads every committed IMABI file through its
-digest lock, accounts for every lesson, checks all 15 sources, validates both
+digest lock, accounts for every lesson, checks all 16 sources, validates both
 archives against the pinned Yomitan schemas, and checks every article link and
 heading in both editions.
 

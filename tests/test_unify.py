@@ -795,30 +795,31 @@ def corpus():
 @requires_corpus
 def test_the_real_corpus_merges_into_the_expected_shape(corpus):
     rows, entries, stats = corpus
-    # Full fifteen-source corpus, including AIUEO, both HJGP editions, Kurabete
-    # and Nihongo no Mori.
+    # Full sixteen-source corpus, including AIUEO, both HJGP editions, Kurabete,
+    # Nihongo no Mori and All About Particles.
     # Pin per-source rows as well as totals so an import cannot mask lost data.
     # edewakaru: 1,248 v1.03 rows plus 153 picture-only v6 posts (2026.11.08).
     # imabi: 495 lessons, including lesson 535 ("About") since 2026.11.08.1.
     # dojg: the 535 v1.01 rows (530 carrying DOJG v2's text) plus 216 attach-only
     # DOJG v2 spellings; nihongo_no_mori: 375 printed entries, attach-only, adding
     # point entries, its own written forms as redirects, and senses (2026.11.28).
+    # all_about_particles: 69 particles, attach-only, adding 42 senses (2026.11.30).
     from collections import Counter
     assert dict(Counter(source for source, _ in rows)) == {
-        "aiueo": 761, "bunpou": 534, "bunpro": 964, "dojg": 751,
+        "aiueo": 761, "all_about_particles": 69, "bunpou": 534, "bunpro": 964, "dojg": 751,
         "donna_toki": 1082, "edewakaru": 1401, "hjgp": 1245,
         "hjgp_en": 1049, "imabi": 495, "kurabete": 363, "nihongo_net": 505,
         "nihongo_no_mori": 375, "nihongo_no_sensei": 1479, "ninjal_bunkei": 800,
         "yokubi": 132,
     }
-    assert stats["corpus"]["sourceRows"] == 11936
+    assert stats["corpus"]["sourceRows"] == 12005
     assert stats["unified"]["pointEntries"] == 3781
     assert stats["unified"]["redirectEntries"] == 2855
     assert stats["unified"]["entries"] == 6636
-    assert stats["unified"]["senses"] == 6098
+    assert stats["unified"]["senses"] == 6140
     assert stats["unified"]["multiSenseEntries"] == 298
     assert stats["unified"]["multiSourceEntries"] == 1591
-    assert len(stats["corpus"]["sources"]) == 15
+    assert len(stats["corpus"]["sources"]) == 16
 
 
 @requires_corpus

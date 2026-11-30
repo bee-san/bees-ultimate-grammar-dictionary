@@ -716,14 +716,16 @@ def test_corpus_counts_are_pinned(corpus: dict[str, object]) -> None:
     # (2026.11.28) is an attach-only source: 375 rows. Both are new in 2026.11.28.
     # all_about_particles (2026.11.30) is attach-only too: 69 rows. HJGP's 663
     # re-read prefaces keep their published identity, so they change no count.
+    # 2026.11.30.1: 15 edewakaru posts that had collapsed into a post of the same
+    # headword, because neither had any text, are separate senses again.
     assert report["corpus"]["rows"] == 12005
     assert report["corpus"]["declaredAliasRows"] == 1453
-    assert report["corpus"]["duplicateRowsCollapsed"] == 224
-    assert report["corpus"]["substantiveRows"] == 10328
+    assert report["corpus"]["duplicateRowsCollapsed"] == 209
+    assert report["corpus"]["substantiveRows"] == 10343
     assert report["tierA"]["bijectiveBuckets"] == 1314
     assert report["tierA"]["refusedCollisionBuckets"] == 221
     assert report["tierB"]["accepted"] == 39
-    assert len(corpus["points"]) == 6140
+    assert len(corpus["points"]) == 6155
     by_source = report["attachOnly"]["bySource"]
     assert by_source["kurabete"]["counts"] == {"joined": 222, "new": 49, "separate": 92}
     assert by_source["nihongo_no_mori"]["counts"] == {"joined": 241, "new": 29, "separate": 105}

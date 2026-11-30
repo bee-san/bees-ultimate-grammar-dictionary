@@ -159,6 +159,14 @@ back in its directory.
 - Each post's illustration is shown on its website article (the original JPEG)
   and in its popup section (AVIF, quality 40). v6 repeats the v1.03 text; its
   自動詞・他動詞 posts are pictures without text and appear as picture-only entries
+- Since 2026.11.30.1, 253 posts the section parser lost text from are read again from
+  the producer's own line breaks (`parse_post`): 147 had no text at all, and 106 had
+  lost examples, sections or cautions. Extraction compares every re-read post with
+  its source line by line and fails if a line is still missing. The other 1,148
+  records are extracted exactly as before, and reviewed corrections still apply.
+- Re-read posts keep their published place (`alignedAs`). 15 that had collapsed into
+  another post of the same headword, because neither had any text, are separate
+  senses on the same pages again (だいたい has three).
 
 ### Donna Toki — どんなときどう使う 日本語表現文型辞典
 - Source: donna_v1.04 Yomitan banks

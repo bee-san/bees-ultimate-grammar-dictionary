@@ -804,6 +804,7 @@ def test_the_real_corpus_merges_into_the_expected_shape(corpus):
     # DOJG v2 spellings; nihongo_no_mori: 375 printed entries, attach-only, adding
     # point entries, its own written forms as redirects, and senses (2026.11.28).
     # all_about_particles: 69 particles, attach-only, adding 42 senses (2026.11.30).
+    # edewakaru: 15 collapsed posts are senses again (2026.11.30.1).
     from collections import Counter
     assert dict(Counter(source for source, _ in rows)) == {
         "aiueo": 761, "all_about_particles": 69, "bunpou": 534, "bunpro": 964, "dojg": 751,
@@ -816,8 +817,8 @@ def test_the_real_corpus_merges_into_the_expected_shape(corpus):
     assert stats["unified"]["pointEntries"] == 3781
     assert stats["unified"]["redirectEntries"] == 2855
     assert stats["unified"]["entries"] == 6636
-    assert stats["unified"]["senses"] == 6140
-    assert stats["unified"]["multiSenseEntries"] == 298
+    assert stats["unified"]["senses"] == 6155
+    assert stats["unified"]["multiSenseEntries"] == 306
     assert stats["unified"]["multiSourceEntries"] == 1591
     assert len(stats["corpus"]["sources"]) == 16
 

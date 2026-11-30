@@ -29,6 +29,9 @@ from dataclasses import dataclass, field
 
 from ..jsonio import MalformedPayload, load_json
 
+#: Control characters no source uses, around each bold span of `marked_text`.
+BOLD_START, BOLD_END = "\x02", "\x03"
+
 # A format-3 term-bank row has exactly these eight positions.
 TERM_ROW_LENGTH = 8
 
@@ -51,7 +54,8 @@ class TermRow:
     deinflectors: str
     sequence: int
     term_tags: str
-    #: Flattened glossary text, one string per glossary item.
+    #: Flattened glossary text, with every text node on a line of its own. A
+    #: bold span is a node, so this breaks lines the producer did not break.
     text: str
     #: Substrings the producer marked bold, in document order, deduplicated.
     highlights: tuple[str, ...] = ()
@@ -62,6 +66,14 @@ class TermRow:
     images: tuple[str, ...] = ()
     #: Bank member the row came from, for per-file provenance.
     member: str = ""
+    #: The same text with only the producer's own line breaks, and each bold
+    #: span between `BOLD_START` and `BOLD_END`.
+    marked_text: str = ""
+
+    @property
+    def exact_text(self) -> str:
+        """The text with only the producer's own line breaks."""
+        return self.marked_text.replace(BOLD_START, "").replace(BOLD_END, "")
 
     @property
     def variants(self) -> tuple[str, ...]:
@@ -85,6 +97,8 @@ class TermRow:
 @dataclass
 class _Flattened:
     parts: list[str] = field(default_factory=list)
+    #: `parts`, with each bold part between `BOLD_START` and `BOLD_END`.
+    marked: list[str] = field(default_factory=list)
     highlights: list[str] = field(default_factory=list)
     links: list[str] = field(default_factory=list)
     images: list[str] = field(default_factory=list)
@@ -110,8 +124,11 @@ def read_term_bank(raw: bytes, *, member: str) -> list[TermRow]:
         if not isinstance(glossary, list):
             raise MalformedPayload(f"{member}[{index}]: glossary must be an array")
         flattened = _Flattened()
+        marked: list[str] = []
         for item in glossary:
+            start = len(flattened.marked)
             _flatten(item, flattened)
+            marked.append("".join(flattened.marked[start:]))
 
         sequence = row[_SEQUENCE]
         rows.append(
@@ -127,6 +144,7 @@ def read_term_bank(raw: bytes, *, member: str) -> list[TermRow]:
                 links=_unique(flattened.links),
                 images=_unique(flattened.images),
                 member=member,
+                marked_text="\n".join(marked),
             )
         )
     return rows
@@ -149,6 +167,7 @@ def _flatten(node: object, out: _Flattened, *, bold: bool = False) -> None:
     """Flatten a glossary item into text, bold spans, and links."""
     if isinstance(node, str):
         out.parts.append(node)
+        out.marked.append(f"{BOLD_START}{node}{BOLD_END}" if bold else node)
         if bold:
             out.highlights.append(node)
         return
@@ -173,6 +192,7 @@ def _flatten(node: object, out: _Flattened, *, bold: bool = False) -> None:
         return
     if tag == "br":
         out.parts.append("\n")
+        out.marked.append("\n")
         return
     if tag == "img":
         path = node.get("path")
@@ -185,4 +205,4 @@ def _flatten(node: object, out: _Flattened, *, bold: bool = False) -> None:
     _flatten(node.get("content"), out, bold=is_bold)
 
 
-__all__ = ["TermRow", "read_term_bank", "TERM_ROW_LENGTH"]
+__all__ = ["BOLD_END", "BOLD_START", "TermRow", "read_term_bank", "TERM_ROW_LENGTH"]

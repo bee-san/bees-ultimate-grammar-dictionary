@@ -33,6 +33,23 @@ remaining v6 rows are appended, marked `attachOnly` so they join the finished
 alignment without moving any existing contribution (see
 `bugd.keymap.attach_late_rows`). A row with an illustration and no text is
 marked `illustrationOnly`: it has nothing to show in a text dictionary.
+
+Up to v2026.11.30 the section parser lost text from some posts. It read the text
+with every bold span on a line of its own, so a sentence opening with the
+grammar point left its ① alone on a line and was dropped, and a bold 注意 inside
+a sentence was taken for a heading. It knew only 【】 and [] headings, not ［］;
+kept only the first of a repeated section; ignored text before the first
+heading and examples without numbers; and stored 使う時, 注意 and 口語形 where
+nothing shows them. `visible_loss` finds every such post by comparing its lines
+with what a reader can see. Those posts are read again by `parse_post`, from the
+producer's own line breaks; one that still loses a line fails extraction. Every
+other post is extracted exactly as before.
+
+A re-read post keeps the alignment identity its published text gave it
+(`alignedAs`), so none moves. Posts with the same headword that only their
+missing text made identical had collapsed into one (だいたい's three senses).
+The first keeps that identity; the others are `attachOnly`, so each joins the
+page as a section of its own.
 """
 
 from __future__ import annotations
@@ -42,9 +59,13 @@ import io
 import re
 import zipfile
 
+from ..axes import partition_axes
 from ..jsonio import MalformedPayload, load_json
+from ..keymap import substance_hash
 from ..model import Example, GrammarPoint
-from .base import load_source_lock
+from ..signature import signature
+from ..source_corrections import correct_point
+from .base import ExtractResult, load_source_lock
 from .community import (
     CommunityBankExtractor,
     clean,
@@ -52,7 +73,7 @@ from .community import (
     split_sections,
 )
 from .registry import register_extractor
-from .yomitan_bank import TermRow, read_term_bank
+from .yomitan_bank import BOLD_END, BOLD_START, TermRow, read_term_bank
 
 #: Salwynn's illustrated edition, locked beside the v1.03 banks.
 ILLUSTRATED_ARCHIVE = "edewakaru_v6.zip"
@@ -145,6 +166,18 @@ class EdewakaruExtractor(CommunityBankExtractor):
         raw = self.read_locked_bytes(ILLUSTRATED_ARCHIVE)
         consumed[ILLUSTRATED_ARCHIVE] = load_source_lock(self.input_dir)[ILLUSTRATED_ARCHIVE]["sha256"]
         return union_rows(legacy, read_illustrated(raw)), consumed
+
+    def extract(self) -> ExtractResult:
+        result = super().extract()
+        rows, _ = self.read_rows()
+        if len(rows) != len(result.points):
+            raise MalformedPayload("edewakaru: every row must yield exactly one point")
+        # Assigned, not rebuilt: the result's points are already corrected.
+        parsed = [self.parse(row) for row in rows]
+        result.points, result.stats["reread"] = reread_lossy_posts(rows, parsed, result.points)
+        result.stats["withExamples"] = sum(1 for point in result.points if point.examples)
+        self.write_jsonl(result.points)
+        return result
 
     def parse(self, row: TermRow) -> GrammarPoint | None:
         illustrated = row.member.startswith(f"{ILLUSTRATED_ARCHIVE}:")
@@ -355,4 +388,251 @@ def _numbered_examples(
     return tuple(examples)
 
 
-__all__ = ["EdewakaruExtractor"]
+# --------------------------------------------------------------------------
+# Posts the section parser loses text from
+# --------------------------------------------------------------------------
+
+_NAMES = "|".join(sorted(map(re.escape, _HEADINGS), key=len, reverse=True))
+#: A section heading: a known name in any of the producer's brackets, possibly
+#: followed by the start of its body, or alone on its line.
+_POST_HEADING = re.compile(rf"^[\s　]*(?:[【［\[][\s　]*({_NAMES})[\s　]*[】］\]](.*)|({_NAMES})[\s　]*)$")
+#: The main headings, when the producer ran one into the end of the line above.
+_GLUED_HEADING = re.compile(r"(?<=[^\n\s　「『（(])(?=【(?:接続|意味|例文|説明)】)")
+#: A line that is only a bracketed label (`【余裕のある人へ】`, `［練習］`).
+_LABEL = re.compile(r"[【［\[][^】］\]]+[】］\]][\s　]*(?:[（(].*[）)])?")
+#: A label that states the meaning itself (`【なんで＝どうして・なぜ】`).
+_EQUATION = re.compile(r"[＝=]")
+#: Pointers to other posts, printed above the first heading.
+_REVIEW_POINTER = re.compile(r"^[＊*（(].*復習[：:]")
+#: A line that continues the example above it across a blank line.
+_EXAMPLE_CONTINUES = re.compile(r"^[→⇒＝=（(]")
+#: The producer talking to the reader about the pattern, not an example of it.
+_COMMENTARY = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]|文型|口語形|覚え(?:て|られ)|という意味|使われ|使います|使いましょう")
+_IGNORED = re.compile(r"[\s　①-⑳❶-❿→⇒]")
+
+
+def _squeeze(text: str | None) -> str:
+    return _IGNORED.sub("", text or "")
+
+
+def _post_lines(row: TermRow) -> list[str]:
+    """A post's lines below its title, without the site's footer."""
+    body = _GLUED_HEADING.sub("\n", row.exact_text.partition("\n")[2])
+    return [line.strip() for line in (_strip_post_chrome(body) or "").split("\n")]
+
+
+def _bold_by_line(row: TermRow) -> dict[str, tuple[str, ...]]:
+    """What the producer made bold on each line of a post, by the line's text.
+
+    A word bold in the explanation is often plain in an example, so each example
+    is highlighted only where its own lines are bold.
+    """
+    bold: dict[str, dict[str, None]] = {}
+    inside = False
+    for line in row.marked_text.split("\n"):
+        spans: list[str] = [""] if inside else []
+        for character in line:
+            if character == BOLD_START:
+                inside = True
+                spans.append("")
+            elif character == BOLD_END:
+                inside = False
+            elif inside:
+                spans[-1] += character
+        key = _squeeze(line.replace(BOLD_START, "").replace(BOLD_END, ""))
+        bold.setdefault(key, {}).update(dict.fromkeys(span.strip() for span in spans if span.strip()))
+    return {key: tuple(spans) for key, spans in bold.items()}
+
+
+def _preamble_end(lines: list[str]) -> int:
+    return next((index for index, line in enumerate(lines) if _POST_HEADING.match(line)), len(lines))
+
+
+def _title(row: TermRow) -> str:
+    return _squeeze(re.split(r"[｜|]", row.exact_text.partition("\n")[0])[0])
+
+
+def _is_layout_label(line: str) -> bool:
+    return bool(_LABEL.fullmatch(line)) and not _EQUATION.search(line)
+
+
+def _is_title(line: str, row: TermRow) -> bool:
+    return bool(_LABEL.fullmatch(line)) and _squeeze(line)[1:-1] == _title(row)
+
+
+def visible_loss(row: TermRow, point: GrammarPoint) -> list[str]:
+    """The lines of a post that a reader of `point` cannot see.
+
+    Section headings, the title, and the review pointers and lone labels above
+    the first heading are the post's layout rather than its content.
+    """
+    shown = _squeeze("".join(filter(None, (point.meaning, point.structure, point.nuance,
+                                           point.explanation, point.notes)))
+                     + "".join(example.japanese for example in point.examples))
+    lines = _post_lines(row)
+    start = _preamble_end(lines)
+    preamble_is_labels = all(
+        not line or _is_layout_label(line) or _REVIEW_POINTER.match(line) for line in lines[:start]
+    ) and start < len(lines)
+    lost = []
+    for index, line in enumerate(lines):
+        if index < start and (preamble_is_labels or _REVIEW_POINTER.match(line) or _is_title(line, row)):
+            continue
+        heading = _POST_HEADING.match(line)
+        text = _squeeze((heading.group(2) or "") if heading else line)
+        if text and text not in shown:
+            lost.append(line)
+    return lost
+
+
+def _blocks(lines: list[str]) -> list[list[str]]:
+    """Lines grouped at blank lines."""
+    blocks: list[list[str]] = [[]]
+    for line in lines:
+        if line:
+            blocks[-1].append(line)
+        elif blocks[-1]:
+            blocks.append([])
+    return [block for block in blocks if block]
+
+
+def _post_examples(lines: list[str]) -> tuple[list[str], list[str]]:
+    """An example section's examples, and whatever prose follows them.
+
+    Numbered examples start at their circled digit; unnumbered ones are the
+    blocks between blank lines. Each keeps its lines: dialogue turns and `→`
+    rephrasings. The first label or commentary block ends the examples. What
+    follows a label has its own numbering (【練習】 numbers its questions), so
+    only the section's first block decides which kind this is.
+    """
+    items: list[list[str]] = []
+    blocks = _blocks(lines)
+    numbered = bool(blocks) and bool(_CIRCLED.match(blocks[0][0]))
+    for position, block in enumerate(blocks):
+        continues = bool(items) and bool(_EXAMPLE_CONTINUES.match(block[0]))
+        said = "".join(line for line in block if "復習" not in line)
+        starts = bool(_CIRCLED.match(block[0])) if numbered else not _COMMENTARY.search(said)
+        if _LABEL.fullmatch(block[0]) or not (continues or starts):
+            rest = "\n\n".join("\n".join(later) for later in blocks[position:])
+            return ["\n".join(item) for item in items], rest.split("\n")
+        for index, line in enumerate(block):
+            if numbered and _CIRCLED.match(line):
+                items.append([])
+                line = _CIRCLED.sub("", line)
+            elif not numbered and index == 0 and not continues:
+                items.append([])
+            if line:
+                items[-1].append(_REPHRASING.sub("→", line))
+    return ["\n".join(item) for item in items], []
+
+
+def parse_post(row: TermRow, point: GrammarPoint) -> GrammarPoint:
+    """`point` with its text read again from the producer's own lines."""
+    lines = _post_lines(row)
+    start = _preamble_end(lines)
+    prose: list[str] = []
+    fields: dict[str, str] = {}
+    examples: list[str] | None = None
+
+    def add_prose(body: list[str], heading: str = "") -> None:
+        text = clean("\n".join(body))
+        if text:
+            prose.append(f"{heading}\n{text}" if heading else text)
+
+    preamble = [line for line in lines[:start] if not _REVIEW_POINTER.match(line) and not _is_title(line, row)]
+    if start == len(lines) or any(line and not _is_layout_label(line) for line in preamble):
+        add_prose(preamble)
+
+    while start < len(lines):
+        match = _POST_HEADING.match(lines[start])
+        name = match.group(1) or match.group(3)
+        end = start + 1 + _preamble_end(lines[start + 1:])
+        body = [(match.group(2) or "").strip(), *lines[start + 1:end]]
+        start = end
+        section = _HEADINGS[name]
+        if section == "examples" and examples is None:
+            examples, rest = _post_examples(body)
+            add_prose(rest)
+        elif section in ("meaning", "structure", "notes") and section not in fields:
+            text = clean("\n".join(body))
+            if text:
+                fields[section] = text
+        else:
+            # 説明 is the prose itself. Every other section, and any repeat,
+            # keeps its heading so its text stays labelled.
+            add_prose(body, "" if section == "explanation" else f"【{name}】")
+
+    bold = _bold_by_line(row)
+
+    def example(text: str) -> Example:
+        # As for every other post, the `→` rephrasings' own emphasis is not the
+        # grammar point in context.
+        spans = dict.fromkeys(span for line in text.split("\n") if not line.startswith("→")
+                              for span in bold.get(_squeeze(line), ()))
+        return Example(japanese=text, highlight=tuple(span for span in spans if span in text))
+
+    provenance = {key: value for key, value in point.provenance.items()
+                  if key not in ("usage", "notes", "colloquial")}
+    return dataclasses.replace(
+        point,
+        meaning=fields.get("meaning"),
+        structure=fields.get("structure"),
+        notes=fields.get("notes"),
+        explanation="\n\n".join(prose) or None,
+        examples=tuple(map(example, filter(None, map(clean, examples or ())))),
+        provenance=provenance,
+    )
+
+
+def reread_lossy_posts(
+    rows: list[TermRow], parsed: list[GrammarPoint], points: list[GrammarPoint]
+) -> tuple[list[GrammarPoint], dict[str, int]]:
+    """Re-read each post its published extraction loses text from, keeping its place.
+
+    `parsed` is what the section parser made of each row and `points` the same
+    records after repairs and corrections. Loss is judged on `parsed`: a reviewed
+    correction changes text on purpose, and re-reading the post would undo it.
+    """
+    from ..pipeline import point_to_json
+
+    stats = {"posts": 0, "withoutAnyText": 0, "restoredSenses": 0}
+    #: Published identity -> the content of the row that keeps it.
+    keepers: dict[tuple[str, str], GrammarPoint] = {}
+    result: list[GrammarPoint] = []
+    for row, uncorrected, point in zip(rows, parsed, points):
+        if not body_key(row):
+            result.append(point)
+            continue
+        record = point_to_json(point)
+        identity = (point.source_id, substance_hash(record))
+        content = point
+        if visible_loss(row, uncorrected):
+            content = parse_post(row, point)
+            still_lost = visible_loss(row, content)
+            if still_lost:
+                raise MalformedPayload(f"edewakaru: {row.member} {row.expression!r} still loses {still_lost[:3]}")
+            # A correction for a re-read post applies to its new text, or fails.
+            content = correct_point(content)
+            stats["posts"] += 1
+            stats["withoutAnyText"] += not (point.meaning or point.explanation or point.examples)
+        keeper = keepers.setdefault(identity, content)
+        if content is not point:
+            same = all(getattr(content, name) == getattr(keeper, name)
+                       for name in ("meaning", "structure", "explanation", "notes", "examples"))
+            provenance = dict(content.provenance)
+            if same:
+                attachment = signature(point.structure)
+                provenance["alignedAs"] = {
+                    "substanceHash": identity[1],
+                    "axes": list(partition_axes(record)),
+                    "signature": sorted(attachment) if attachment else None,
+                }
+            else:
+                provenance["attachOnly"] = True
+                stats["restoredSenses"] += 1
+            content = dataclasses.replace(content, provenance=provenance)
+        result.append(content)
+    return result, stats
+
+
+__all__ = ["EdewakaruExtractor", "parse_post", "reread_lossy_posts", "visible_loss"]

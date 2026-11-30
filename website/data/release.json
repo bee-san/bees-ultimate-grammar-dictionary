@@ -1,7 +1,8 @@
 {
-  "revision": "2026.11.28",
+  "revision": "2026.11.30",
   "sources": [
     "aiueo",
+    "all_about_particles",
     "bunpou",
     "bunpro",
     "dojg",
@@ -17,9 +18,10 @@
     "ninjal_bunkei",
     "yokubi"
   ],
-  "entries": 7973,
+  "entries": 7982,
   "japaneseLookupRecords": {
     "aiueo": 761,
+    "all_about_particles": 69,
     "bunpou": 534,
     "bunpro": 964,
     "dojg": 750,
@@ -57,23 +59,23 @@
   },
   "assets": {
     "bees-ultimate-grammar-dictionary.zip": {
-      "sha256": "c7045327d27825b918f0b70c6ce68dd4edea7fec6c6960eac838fb12a07028b1",
-      "byteCount": 33412265
+      "sha256": "682926f8ca652574e0b5bda0b23ee3aabd589d37decc58d328090244980f0d59",
+      "byteCount": 33496326
     },
     "bees-ultimate-grammar-dictionary-en.zip": {
-      "sha256": "0ca81f7ff1626a9d5f8f2d50539657e5ec02dcad9ab271d2401506e21d3a281c",
-      "byteCount": 34563891
+      "sha256": "815d29e4665f9b07ea42f76bb1a78531040e80e9d51ebdcd0a50fa699481b297",
+      "byteCount": 34701654
     },
     "index.json": {
-      "sha256": "6e6d3c99d98212d92af3b645851e67c7b7a53ff32aace2a56ec4a9edbd0fe918",
-      "byteCount": 1226
+      "sha256": "78a6abb28e108fc4603212ac8610ac4204c931c3654943ead487e150765d9951",
+      "byteCount": 1261
     },
     "index.en.json": {
-      "sha256": "e5783d1171988e77ccb0101621d5ba092dcc5fbc2adeccc7c021c4561c34b008",
-      "byteCount": 1347
+      "sha256": "22fe0436a1fb46ba3ff12fa526fc105bb9cb8cc9635c5b3bc0ad3f0cc149370f",
+      "byteCount": 1382
     },
     "SHA256SUMS": {
-      "sha256": "52e0139ac70bd7a5bf4f1e776a644f5280e06f2f1276621ec2fa482cefe03119",
+      "sha256": "a4c7eb13b36031b6753007ee50b7cd8b215b455c50d2ff860232c4be06455736",
       "byteCount": 209
     }
   }

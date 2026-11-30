@@ -1,11 +1,12 @@
 {
-  "revision": "2026.11.28",
+  "revision": "2026.11.30",
   "models": [
     "claude-haiku-5-5",
     "gpt-6-luna"
   ],
   "sources": [
     "aiueo",
+    "all_about_particles",
     "bunpou",
     "bunpro",
     "dojg",
@@ -21,24 +22,24 @@
     "ninjal_bunkei",
     "yokubi"
   ],
-  "entries": 7973,
-  "translations": 51771,
+  "entries": 7982,
+  "translations": 54145,
   "files": {
     "corpus.json.gz": {
-      "sha256": "e801940b5ed9c18e19c609693f5afd3704ff8ef2cba2e833f4e35de1b24b3554",
-      "byteCount": 12857823
+      "sha256": "1aa2dedd63610bdbc304a10555ba5524522b7db6584df14372dafc71e500f77e",
+      "byteCount": 12992636
     },
     "translations.en.json.gz": {
-      "sha256": "21f6c3695288efa20eeeb298e014fede4ef10a4e02a5115c45941c2117875228",
-      "byteCount": 4867880
+      "sha256": "92098519f63f40822022222512b8271f17754954848e223830483731ef9f0c21",
+      "byteCount": 5091230
     },
     "imabi-lookups.json": {
       "sha256": "160068f47ecebc3e384e5affee6cc8e97ffab300464f65a2d740e6a1c22b034a",
       "byteCount": 284941
     },
     "popup-overrides.json": {
-      "sha256": "60f7e0c3f670ceb6e946cc7ecd5310469772025964dcc05378e2f7824aeec320",
-      "byteCount": 62966
+      "sha256": "20960215f994119008c615bb411902e4b89713d5658326190bd284f4afa1596c",
+      "byteCount": 67420
     },
     "published-headwords.json": {
       "sha256": "c6b499e21205f819e406d9c25d20163546136bfb5365260b00ec08715878c81b",

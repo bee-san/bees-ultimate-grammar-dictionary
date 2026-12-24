@@ -55,6 +55,21 @@ The generated output lives under `build/site/`. Dictionary downloads and their
 SHA-256 checksums are in `build/site/downloads/`. The English archive has its own
 dictionary title and update index, so the two editions can be installed together.
 
+## Usage lines
+
+`scripts/generate_usage_notes.py` asks DeepSeek (`deepseek-v4.1-flash`, OpenAI
+chat completions at `https://inference.compute.cheap/v1`) for one plain English
+line per dictionary entry, at most 120 characters, saying when the point is
+really used and what nuance it carries. The model sees only that entry's own
+source excerpts (headword, reading, meanings, formation and trimmed explanations
+and examples), and may answer that the entry is not a grammar point or that its
+sources support no nuance claim; those are stored as skipped with the reason and
+show no line. Answers are checked (id and headword echoed, one English line,
+length, no HTML or markdown) and asked again with the failure as feedback.
+`make usage-notes` resumes by entry identity, input hash and prompt version from
+`data/usage-notes/usage.json`; the key is read from `COMPUTE_CHEAP_API_KEY` (or
+`--env-file`) and never stored. Builds stay offline.
+
 ## Illustrations
 
 絵でわかる日本語's illustrations come from Salwynn's illustrated edition

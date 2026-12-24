@@ -1,0 +1,50 @@
+# 60-entry pilot: N5-N1, particles, classical forms, look-alike pairs, topic articles.
+# One headword per line; every entry with that headword is selected.
+は
+が
+を
+に
+で
+と
+も
+から
+まで
+ね
+よ
+しか
+でも
+ので
+のに
+ても
+ながら
+はずだ
+はず
+に違いない
+ようだ
+らしい
+そうだ
+みたいだ
+っぽい
+ば
+たら
+なら
+ように
+ために
+つつ
+なり
+ず
+ごとし
+べし
+き
+けり
+なむ
+まじき
+ざるべし
+ごとく
+Combination Particles with もの
+Hiragana　ひらがな
+Counters with ヶ・ヵ
+The Auxiliary Verbs ～き & ～けり
+Adverbial Particles
+さえ
+こそ

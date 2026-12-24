@@ -39,7 +39,7 @@ ZIP := build/bees-ultimate-grammar-dictionary.zip
 # side by side: `make -j acquire all` would merge a half-written extraction.
 .NOTPARALLEL:
 
-.PHONY: all personal release verify-release verify-rebuild verify-popup acquire extract keymap merge build site translate-english publish-data validate validate-node audit-packaged \
+.PHONY: all personal release verify-release verify-rebuild verify-popup acquire extract keymap merge build site translate-english usage-notes publish-data validate validate-node audit-packaged \
         audit-attribution test scan-polarity clean help
 
 help:
@@ -75,6 +75,10 @@ build:
 # Translation is explicit and resumable; normal dictionary builds stay offline.
 translate-english:
 	$(PY) scripts/translate_english.py --corpus data/merged/corpus.json
+
+# Usage lines are written by DeepSeek and cached locally; builds stay offline.
+usage-notes:
+	$(PY) scripts/generate_usage_notes.py
 
 # `make publish-data REVISION=YYYY.MM.DD[.N]` starts a new revision; without
 # REVISION the snapshot keeps its current one.

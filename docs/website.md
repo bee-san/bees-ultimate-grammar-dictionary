@@ -152,6 +152,27 @@ Publication fails if a source record has no Japanese form. Partial acquisition
 builds retain new, unreviewed source records for subsequent catalog review.
 Known literal endings receive conservative Yomitan conjugation classes.
 
+### Patterns explained inside a broader entry
+
+Some sources explain a pattern only as one section of a broader entry: both HJGP
+editions explain NがNだけに as the third section of が. The keymap files a source
+row under one point, so readers who look the pattern up would not find it. Two
+steps put such a pattern under its own headword:
+
+1. A record that is only about the pattern but was filed under a piece of its
+   heading is moved by a `RestoreHeading` correction in
+   `bugd.source_corrections`. どんなとき and 毎日のんびり日本語教師 print `が～だけに`;
+   their banks cut it into `が` and `だけに`.
+2. `data/corrections/pattern_entries.json` (`bugd.pattern_entries`, applied by
+   `make merge`) adds word-for-word excerpts of the broader records, which stay
+   complete where they are; a "See also" pointer on the entries readers try
+   first; and redirects from other notations and from the fixed forms the sources
+   write, such as `場所が場所だけに`.
+
+Popups match literal text, so hovering finds the pattern only with a noun listed
+there. With any other noun, hovering だけに shows the explanations and the pointer.
+An excerpt, form or pointer that no longer matches its record fails the merge.
+
 See [coverage and hover examples](lookup-coverage.md). Run
 `PYTHONPATH=src python scripts/audit_popup_coverage.py` for current per-source
 counts, and `make verify-popup` with Node.js 24 for sentence/cursor tests against

@@ -401,13 +401,19 @@ STYLES_CSS = """\
 }
 
 /* Cross-reference for a spelling-variant entry that carries no substance of its
-   own: the pointer IS the content, so it is legible rather than a quiet footnote. */
-[data-sc-crossref] {
+   own: the pointer IS the content, so it is legible rather than a quiet footnote.
+   The same style marks a pointer to a more specific pattern, and the entry an
+   excerpt was taken from. */
+[data-sc-crossref],
+[data-sc-see-also],
+[data-sc-section] {
   font-size: 0.95em;
   color: var(--bugd-muted);
 }
 
-[data-sc-crossref] a {
+[data-sc-crossref] a,
+[data-sc-see-also] a,
+[data-sc-section] a {
   color: var(--link-color, var(--accent-color, inherit));
   font-weight: 600;
 }

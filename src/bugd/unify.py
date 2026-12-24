@@ -229,6 +229,8 @@ class UnifiedEntry:
     redirect_targets: tuple[str, ...] = ()
     redirect_basis: str = ""
     redirect_sources: tuple[str, ...] = ()
+    #: Entries that explain a more specific pattern (`bugd.pattern_entries`).
+    see_also: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if self.kind not in (KIND_POINT, KIND_REDIRECT):
@@ -1139,6 +1141,8 @@ def entry_to_json(entry: UnifiedEntry) -> dict[str, object]:
         payload["redirectBasis"] = entry.redirect_basis
     if entry.redirect_sources:
         payload["redirectSources"] = list(entry.redirect_sources)
+    if entry.see_also:
+        payload["seeAlso"] = list(entry.see_also)
     return payload
 
 
@@ -1236,6 +1240,7 @@ def entry_from_json(payload: object) -> UnifiedEntry:
         redirect_targets=tuple(str(v) for v in payload.get("redirectTargets") or ()),
         redirect_basis=str(payload.get("redirectBasis") or ""),
         redirect_sources=tuple(str(v) for v in payload.get("redirectSources") or ()),
+        see_also=tuple(str(v) for v in payload.get("seeAlso") or ()),
     )
 
 
@@ -1506,6 +1511,7 @@ def to_merged_entries(entries: list[UnifiedEntry]) -> list["MergedEntry"]:
                 expression=entry.expression,
                 variants=variants,
                 contributions=contributions,
+                see_also=entry.see_also,
             )
         )
     return merged

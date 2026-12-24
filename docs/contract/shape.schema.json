@@ -45,7 +45,8 @@
             "enum": ["grammarCard", "compact", "meaning", "metarow", "jlpt", "structure",
                      "sourceBlock", "sourceName", "sense", "senseLabel", "prose",
                      "patterns", "pattern", "examples", "example", "ja", "en", "hl",
-                     "crossref", "listedOnly", "website", "translation"]
+                     "crossref", "listedOnly", "website", "translation",
+                     "seeAlso", "section"]
           }
         },
         "lang": { "enum": ["ja", "en"] },
@@ -54,7 +55,7 @@
       "additionalProperties": false
     },
     "grammarCard": {
-      "description": "Root node: div role=grammarCard, lang=ja. Children in order: compact, sourceBlock(s), optional crossref/listedOnly. No trailing attribution block.",
+      "description": "Root node: div role=grammarCard, lang=ja. Children in order: compact, optional seeAlso, sourceBlock(s), optional crossref/listedOnly. No trailing attribution block.",
       "allOf": [{ "$ref": "#/$defs/role" }],
       "properties": {
         "tag": { "const": "div" },

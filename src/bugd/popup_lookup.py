@@ -139,6 +139,10 @@ def lookup_plan(corpus: dict, overrides: dict) -> dict[tuple[str, str], dict]:
         for point in entry["contributions"]:
             if point["source"] not in corpus["sourceLabels"]:
                 continue
+            if point.get("provenance", {}).get("section"):
+                # An excerpt (`bugd.pattern_entries`): its record is planned where
+                # it is filed in full, and must not gain the pattern's forms.
+                continue
             key = identity(point)
             item = result.setdefault(key, {"point": point, "forms": [], "originals": []})
             item["originals"].append(entry["expression"])

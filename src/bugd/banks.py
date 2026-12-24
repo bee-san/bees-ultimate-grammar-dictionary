@@ -1673,6 +1673,31 @@ def _ninjal_block(point: GrammarPoint) -> dict:
     }
 
 
+def _lookup_link(expression: str) -> dict:
+    return {"tag": "a", "href": f"?query={expression}&wildcards=off", "lang": "ja", "content": expression}
+
+
+def _section_block(point: GrammarPoint) -> dict | None:
+    """Where an excerpt's full record is (`bugd.pattern_entries`)."""
+    section = point.provenance.get("section") if isinstance(point.provenance, dict) else None
+    if not section:
+        return None
+    return {"tag": "div", "data": {"section": ""}, "lang": "en",
+            "content": ["From this source’s entry ", _lookup_link(section["entry"])]}
+
+
+def _see_also_block(entry: MergedEntry) -> dict | None:
+    """Pointers to more specific patterns that readers look for here."""
+    if not entry.see_also:
+        return None
+    body: list[object] = ["See also "]
+    for position, target in enumerate(entry.see_also):
+        if position:
+            body.append(", ")
+        body.append(_lookup_link(target))
+    return {"tag": "div", "data": {"seeAlso": ""}, "lang": "en", "content": body}
+
+
 def _source_block(point: GrammarPoint) -> list[object]:
     """One contributing source's substance, as renderable nodes.
 
@@ -1687,6 +1712,9 @@ def _source_block(point: GrammarPoint) -> list[object]:
     ):
         return [_ninjal_block(point)]
     body: list[object] = []
+    section = _section_block(point)
+    if section is not None:
+        body.append(section)
     # A source's own register marking (DOJG v2: "Used mainly in written
     # language") qualifies everything the section says, so it comes first.
     register = point.provenance.get("register") if isinstance(point.provenance, dict) else None
@@ -2009,14 +2037,7 @@ def _crossreference_block(entry: MergedEntry) -> dict | None:
     for position, target in enumerate(targets):
         if position:
             body.append(", ")
-        body.append(
-            {
-                "tag": "a",
-                "href": f"?query={target}&wildcards=off",
-                "lang": "ja",
-                "content": target,
-            }
-        )
+        body.append(_lookup_link(target))
     return {"tag": "div", "data": {"crossref": ""}, "content": body}
 
 
@@ -2091,6 +2112,9 @@ def build_term_entry(entry: MergedEntry, sequence: int) -> list:
 
     compact, headline = _compact_block(entry)
     content: list[object] = [compact]
+    see_also = _see_also_block(entry)
+    if see_also is not None:
+        content.append(see_also)
     source_blocks = _source_blocks(entry, headline)
     if not source_blocks:
         # No per-source disclosure will render. Two honest fallbacks, in order:

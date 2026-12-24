@@ -20,6 +20,7 @@ import shutil
 from . import DICTIONARY_SLUG, DICTIONARY_INDEX_URL, DICTIONARY_DOWNLOAD_URL, YOMITAN_SCHEMA_REVISION
 from . import unify
 from .imabi_lookup import apply_lookups
+from .pattern_entries import DEFAULT_PATTERNS_PATH, apply_patterns, load_patterns
 from .popup_lookup import apply_popup_lookups
 from .banks import build_banks, build_index, build_tag_bank
 from .reading_corrections import (
@@ -236,6 +237,7 @@ def run_merge(
     keymap_path: pathlib.Path | None = None,
     unified_path: pathlib.Path | None = None,
     corrections_path: pathlib.Path | None = DEFAULT_READING_CORRECTIONS_PATH,
+    patterns_path: pathlib.Path | None = DEFAULT_PATTERNS_PATH,
 ) -> dict[str, object]:
     """Merge every extracted artifact into the one unified corpus.
 
@@ -255,6 +257,9 @@ def run_merge(
     (used by callers that build an isolated corpus the canonical overlay does not
     describe). The overlay is keyed to a specific extraction and fails closed if a
     correction matches no row, so it must not be pointed at an unrelated corpus.
+
+    `patterns_path` locates the reviewed patterns that sources explain inside a
+    broader entry (`bugd.pattern_entries`); `None` merges without them.
     """
     keymap_path = keymap_path or unify.DEFAULT_KEYMAP_PATH
     unified_path = unified_path or unify.DEFAULT_UNIFIED_PATH
@@ -267,6 +272,8 @@ def run_merge(
         else []
     )
     unified, stats = unify.unify(rows, keymap, labels, corrections=corrections)
+    if patterns_path is not None:
+        unified, stats["patternEntries"] = apply_patterns(unified, load_patterns(patterns_path), labels)
 
     byte_count, digest = unify.write_unified(unified, unified_path)
     stats["artifact"] = {
@@ -521,11 +528,14 @@ def point_from_json(payload: dict) -> GrammarPoint:
 
 
 def entry_to_json(entry: MergedEntry) -> dict:
-    return {
+    payload = {
         "expression": entry.expression,
         "variants": list(entry.variants),
         "contributions": [point_to_json(point) for point in entry.contributions],
     }
+    if entry.see_also:
+        payload["seeAlso"] = list(entry.see_also)
+    return payload
 
 
 def entry_from_json(payload: dict) -> MergedEntry:
@@ -537,6 +547,7 @@ def entry_from_json(payload: dict) -> MergedEntry:
         contributions=[point_from_json(item) for item in payload.get("contributions") or []],
         lookup=payload.get("lookup", True) is not False,
         reading=payload.get("reading"),
+        see_also=tuple(payload.get("seeAlso") or ()),
     )
 
 

@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "patterns": [
+    {
+      "expression": "NがNだけに",
+      "records": ["donna_toki:90", "nihongo_no_sensei:35"],
+      "sections": [
+        {
+          "row": "hjgp:134",
+          "structure": "ＮがＮだけに",
+          "meaning": {
+            "from": "同じ名詞を繰り返し用いて「それが持っている性質から考えると当然」",
+            "to": "この例の場合は「重大なことがらなので」という意味を表す。"
+          },
+          "examples": [
+            "素材が素材だけに",
+            "この店は味は大したことはないが、場所が場所だけに",
+            "この店はとても気に入っているのだが、場所が場所だけに",
+            "内容が内容だけに",
+            "ことがことだけに"
+          ]
+        },
+        {
+          "row": "hjgp_en:154",
+          "structure": "NがNだけに",
+          "meaning": {
+            "from": "Repetition of the same noun indicates that a certain outcome is natural or inevitable",
+            "to": "In this example, it means “because this situation is serious.”"
+          },
+          "examples": [
+            "素材が素材だけに",
+            "この店は味は大したことはないが、場所が場所だけに",
+            "この店はとても気に入っているのだが、場所が場所だけに",
+            "内容が内容だけに",
+            "ことがことだけに"
+          ]
+        },
+        {
+          "row": "ninjal_bunkei:193",
+          "structure": "NがNだけに",
+          "meaning": {
+            "from": "「NがNだけに」は、",
+            "to": "言いたいときに使います。"
+          },
+          "examples": ["時間が時間だけに", "値段が値段だけに"]
+        }
+      ],
+      "seeAlsoFrom": ["が", "だけ", "だけに"],
+      "notations": ["N1がN1だけに", "NがNなだけに", "NがNであるだけに", "がNだけに", "が～だけに"],
+      "fixedForms": [
+        {"noun": "歳", "reading": "とし", "endings": {"だけに": "donna_toki:90"}},
+        {"noun": "値段", "reading": "ねだん", "endings": {"だけに": "donna_toki:90", "なだけに": "nihongo_no_sensei:35"}},
+        {"noun": "事", "reading": "こと", "endings": {"だけに": "donna_toki:90"}},
+        {"noun": "こと", "endings": {"だけに": "hjgp:134"}},
+        {"noun": "場所", "reading": "ばしょ", "endings": {"だけに": "nihongo_no_sensei:35", "なだけに": "imabi:482", "であるだけに": "imabi:482"}},
+        {"noun": "話", "reading": "はなし", "endings": {"だけに": "nihongo_no_sensei:35", "なだけに": "imabi:482"}},
+        {"noun": "内容", "reading": "ないよう", "endings": {"だけに": "hjgp:134", "なだけに": "nihongo_no_sensei:35"}},
+        {"noun": "素材", "reading": "そざい", "endings": {"だけに": "hjgp:134"}},
+        {"noun": "時間", "reading": "じかん", "endings": {"だけに": "ninjal_bunkei:193"}},
+        {"noun": "性格", "reading": "せいかく", "endings": {"なだけに": "nihongo_no_sensei:35"}},
+        {"noun": "人", "reading": "ひと", "endings": {"なだけに": "nihongo_no_sensei:35"}},
+        {"noun": "時期", "reading": "じき", "endings": {"なだけに": "nihongo_no_sensei:35"}},
+        {"noun": "量", "reading": "りょう", "endings": {"なだけに": "nihongo_no_sensei:35"}}
+      ]
+    }
+  ]
+}

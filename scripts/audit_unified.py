@@ -1,3 +1,4 @@
+import dataclasses
 import json
 import pathlib
 import sys
@@ -9,7 +10,16 @@ from bugd.unify import KIND_POINT, KIND_REDIRECT, load_extracted, load_keymap, r
 
 rows, labels = load_extracted(pathlib.Path("data/extracted"))
 keymap = load_keymap(pathlib.Path("data/merge/keymap.json"))
-entries = read_unified(pathlib.Path("data/merge/unified.jsonl"))
+artifact = read_unified(pathlib.Path("data/merge/unified.jsonl"))
+# Excerpts (`bugd.pattern_entries`) repeat part of a record that is counted where it
+# is filed; the row accounting below is about the records themselves.
+sections = [c for e in artifact for c in e.contributions if c.provenance.get("section")]
+entries = [
+    dataclasses.replace(e, senses=tuple(
+        s for s in e.senses if not any(c.provenance.get("section") for c in s.contributions)))
+    if e.kind == KIND_POINT else e
+    for e in artifact
+]
 stats = json.load(open("data/merge/unified.stats.json"))
 
 fail = []
@@ -60,6 +70,15 @@ artifact_ids = Counter(
 )
 check("every assigned row appears exactly once", len(artifact_ids), len(matched_rows))
 check("no contribution duplicated", max(artifact_ids.values()), 1)
+
+# --- every excerpt is part of a record that is still filed in full ---
+check("excerpts in artifact == stats", len(sections), stats.get("patternEntries", {}).get("sections", 0))
+records = {c.row_uid: c for e in entries for c in e.contributions}
+check("every excerpt is word for word in its record", [
+    c.row_uid for c in sections
+    if c.meaning not in records[c.row_uid].meaning
+    or not {x.japanese for x in c.examples} <= {x.japanese for x in records[c.row_uid].examples}
+], [])
 
 # --- findability: every written form in the corpus is reachable ---
 corpus_forms = {str(r["expression"]) for _, r in rows}

@@ -38,6 +38,8 @@ class MergedEntry:
     lookup: bool = True
     #: Reviewed reading for a kanji headword no source spells exactly.
     reading: str | None = None
+    #: Entries that explain a more specific pattern, shown as a pointer.
+    see_also: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.expression, str) or not self.expression.strip():

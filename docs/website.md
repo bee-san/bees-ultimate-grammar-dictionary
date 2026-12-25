@@ -70,6 +70,20 @@ length, no HTML or markdown) and asked again with the failure as feedback.
 `data/usage-notes/usage.json`; the key is read from `COMPUTE_CHEAP_API_KEY` (or
 `--env-file`) and never stored. Builds stay offline.
 
+An alias or redirect entry has no source text of its own, so it is never sent
+to the model: it inherits the line (or the skip reason) of the entry its
+headword points to, copied from the stored notes and marked `inherited` with
+the target's identity in `inheritedFrom`. Only illustration-only rows, which
+have neither source text nor a target, stay without a line
+(`no-source-text`). `--publish website/data/usage-notes.json.gz` writes the
+publication file: the model, the prompt version and one record per entry
+(`ok` with its line, `inherited` with its line and source, or `skipped` with
+its reason), sorted and gzipped with a fixed mtime so the same notes always
+produce the same bytes and digest. It refuses to write while any entry is
+still an error. `--reask file.json` (an object of entry identity to problem
+text) drops those stored answers and asks DeepSeek again with the problem as
+feedback, so a weak line is rewritten by the model, never by hand.
+
 ## Illustrations
 
 絵でわかる日本語's illustrations come from Salwynn's illustrated edition

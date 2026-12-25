@@ -176,8 +176,17 @@ def rejection_reason(item: dict, answer: object) -> str:
         return "headword mismatch"
     status = str(answer.get("status") or "").strip().lower()
     if status == "ok":
-        ok, why = notes.validate_line(notes.clean_line(answer.get("line")))
-        return "" if ok else f"line: {why}"
+        line = notes.clean_line(answer.get("line"))
+        ok, why = notes.validate_line(line)
+        if ok:
+            return ""
+        if why == "too long":
+            return (f"line: too long ({len(line)} characters, limit {notes.MAX_LINE_CHARS}). "
+                    f"Rewrite it shorter: at most {notes.MAX_LINE_CHARS} characters including spaces, "
+                    f"ideally under 100.")
+        if why == "too short":
+            return f"line: too short ({len(line)} characters, limit {notes.MIN_LINE_CHARS})"
+        return f"line: {why}"
     if status in ("skip", "skipped"):
         reason = str(answer.get("reason") or "").strip().lower()
         return "" if reason in notes.MODEL_SKIP_REASONS else f"skip reason: {reason!r}"
@@ -197,12 +206,14 @@ def accept_answer(item: dict, answer: object) -> dict | None:
 
 
 def generate_batch(batch: list[dict], number: int, key: str, *, call=None,
-                   sleep=None) -> tuple[dict[str, dict], dict, list[str], list[dict]]:
+                   sleep=None, initial_feedback: list[dict] | None = None
+                   ) -> tuple[dict[str, dict], dict, list[str], list[dict]]:
     """Answer one batch; entries with a missing or invalid answer are asked again.
 
     Returns (records by identity, tokens used, served model names, rejected
     answers). Entries still unanswered after ANSWER_ATTEMPTS are stored as
-    errors and retried next run.
+    errors and retried next run. `initial_feedback` lets a rerun tell the model
+    what was wrong with the stored line it is replacing.
     """
     call = call or call_api
     sleep = sleep or time.sleep
@@ -211,7 +222,7 @@ def generate_batch(batch: list[dict], number: int, key: str, *, call=None,
     served: list[str] = []
     rejected: list[dict] = []
     remaining = list(batch)
-    feedback: list[dict] = []
+    feedback: list[dict] = list(initial_feedback or [])
     last_error = ""
     for attempt in range(ANSWER_ATTEMPTS):
         items = [{"id": item["id"], **item["record"]} for item in remaining]
@@ -302,6 +313,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--batch-items", type=int, default=BATCH_ITEMS)
     parser.add_argument("--env-file", type=pathlib.Path, help="read COMPUTE_CHEAP_API_KEY from this file if unset")
     parser.add_argument("--report", type=pathlib.Path, help="write a JSON report of this run")
+    parser.add_argument("--reask", type=pathlib.Path,
+                        help="JSON object of entry identity to problem text: drop those stored answers "
+                             "and ask the model again with the problem as feedback")
+    parser.add_argument("--publish", type=pathlib.Path,
+                        help="write the compressed publication notes (e.g. website/data/usage-notes.json.gz)")
     parser.add_argument("--dry-run", action="store_true", help="print the input records and exit")
     args = parser.parse_args(argv)
 
@@ -311,10 +327,13 @@ def main(argv: list[str] | None = None) -> int:
         args.limit,
     )
     selected = []
+    entry_by_id = {}
     for entry in entries:
         record = notes.build_input(entry)
-        selected.append({"id": notes.entry_identity(entry), "headword": entry["expression"],
-                         "record": record, "digest": notes.input_hash(record)})
+        item = {"id": notes.entry_identity(entry), "headword": entry["expression"],
+                "record": record, "digest": notes.input_hash(record)}
+        selected.append(item)
+        entry_by_id[item["id"]] = entry
     identities = [item["id"] for item in selected]
     if len(set(identities)) != len(identities):
         raise SystemExit("two selected entries share an identity")
@@ -324,15 +343,36 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     cache = notes.load_cache(args.cache)
+    pruned = 0
+    if args.select is None and args.limit is None:
+        # A full run keeps only the entries of this corpus, so a record left
+        # over from a renamed or merged entry cannot reach the published file.
+        wanted = set(identities)
+        before = len(cache["entries"])
+        cache["entries"] = {identity: record for identity, record in cache["entries"].items()
+                            if identity in wanted}
+        pruned = before - len(cache["entries"])
+    reask: dict[str, str] = {}
+    if args.reask:
+        reask = json.loads(args.reask.read_text())
+        if not isinstance(reask, dict) or not all(isinstance(k, str) and isinstance(v, str)
+                                                  for k, v in reask.items()):
+            raise SystemExit("--reask must be a JSON object of entry identity to problem text")
+        for identity in reask:
+            cache["entries"].pop(identity, None)
     pending: list[dict] = []
     reused = 0
     script_skipped = 0
+    aliases = 0
     for item in selected:
         cached = cache["entries"].get(item["id"])
         if notes.record_is_current(cached, item["digest"]):
             reused += 1
             continue
         if not item["record"]["sources"]:
+            if notes.alias_target(entry_by_id[item["id"]]) is not None:
+                aliases += 1  # filled from its target's stored line below, no API call
+                continue
             cache["entries"][item["id"]] = notes.skipped_record(
                 item["headword"], item["digest"], notes.NO_SOURCE_TEXT
             )
@@ -344,6 +384,7 @@ def main(argv: list[str] | None = None) -> int:
                for offset in range(0, len(pending), args.batch_items)]
     print(f"{notes.MODEL} (prompt v{notes.PROMPT_VERSION}): {len(selected)} selected, "
           f"{reused} cached, {script_skipped} skipped without source text, "
+          f"{aliases} aliases to inherit, "
           f"{len(pending)} to generate in {len(batches)} batches", flush=True)
 
     run_usage = {"calls": 0, "promptTokens": 0, "completionTokens": 0, "totalTokens": 0}
@@ -353,8 +394,13 @@ def main(argv: list[str] | None = None) -> int:
         key = read_key(args.env_file)
         notes.save_cache(args.cache, cache)
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
-            futures = {pool.submit(generate_batch, batch, number, key): number
-                       for number, batch in enumerate(batches)}
+            futures = {
+                pool.submit(generate_batch, batch, number, key,
+                            initial_feedback=[{"id": item["id"], "headword": item["headword"],
+                                               "problem": reask[item["id"]]}
+                                              for item in batch if item["id"] in reask] or None): number
+                for number, batch in enumerate(batches)
+            }
             for count, future in enumerate(as_completed(futures), 1):
                 records, usage, served, refused = future.result()
                 cache["entries"].update(records)
@@ -370,20 +416,33 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"Batch {count}/{len(batches)}: {done['ok']} lines, {done['skipped']} skipped, "
                       f"{done['error']} errors; {run_usage['totalTokens']} tokens this run", flush=True)
 
+    inherited_changed = notes.resolve_inherited(entries, cache["entries"])
+    if batches or inherited_changed or pruned:
+        notes.save_cache(args.cache, cache)
+
     selected_records = {identity: cache["entries"].get(identity, {}) for identity in identities}
     summary = notes.counts(selected_records)
     print(f"Selected: {summary['total']} entries — {summary['ok']} lines, "
+          f"{summary['inherited']} inherited, "
           f"{summary['skipped']} skipped {summary['skipReasons']}, {summary['error']} errors; "
           f"tokens this run {run_usage['totalTokens']} "
           f"(prompt {run_usage['promptTokens']}, completion {run_usage['completionTokens']}, "
           f"{run_usage['calls']} calls); cache {args.cache}", flush=True)
+    published = None
+    if args.publish and summary["error"] == 0:
+        digest, size = notes.write_published(args.publish, cache)
+        published = {"path": str(args.publish), "sha256": digest, "byteCount": size}
+        print(f"Published {args.publish}: sha256 {digest}, {size} bytes", flush=True)
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps({
             "model": notes.MODEL, "promptVersion": notes.PROMPT_VERSION,
             "servedModels": served_models, "selected": len(selected),
             "reused": reused, "skippedWithoutSourceText": script_skipped,
+            "aliasesToInherit": aliases, "inheritedChanged": inherited_changed,
+            "pruned": pruned,
             "counts": summary, "usageThisRun": run_usage, "usageTotal": cache["usage"],
+            "published": published,
             "rejected": rejected, "entries": selected_records,
         }, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
     return 0 if summary["error"] == 0 else 1

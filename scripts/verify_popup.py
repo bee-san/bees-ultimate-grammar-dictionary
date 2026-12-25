@@ -12,6 +12,7 @@ import subprocess
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+#: `(text, cursor, headword, source)`; a redirect has no source.
 CASES = [
     ("これは便利です。", "は", "は", "IMABI"),
     ("政治について話す。", "について", "について", "IMABI"),
@@ -36,6 +37,14 @@ CASES = [
     # Kanji headwords are also found by a kana spelling of their reading.
     ("雨だ。そのうえ風も強い。", "そのうえ", "その上", "DoJG 日本語文法辞典(全集)"),
     ("いつのまにか寝ていた。", "いつのまにか", "いつの間にか", "Bunpro Grammar Reference"),
+    # NがNだけに is matched literally: the fixed forms the sources write, from the
+    # noun or from が, lead to it. With any other noun, だけに does.
+    ("ここは場所が場所だけに大きな声は出せない。", "場所が", "場所が場所だけに", None),
+    ("ここは場所が場所だけに大きな声は出せない。", "が場所", "が場所だけに", None),
+    ("値段が値段なだけに、性能は高くない。", "値段が", "値段が値段なだけに", None),
+    ("事が事だけに、黙っていられない。", "事が", "事が事だけに", None),
+    ("ことがことだけに、黙っていられない。", "ことが", "ことがことだけに", None),
+    ("相手が相手だけに油断できない。", "だけに", "だけに", "毎日のんびり日本語教師"),
 ]
 # Synthetic lemmas a producer filed negative constructions under must not be
 # offered as the headword of a real negative (`ずにはいられなかった` is not `ずにはいる`).

@@ -18,8 +18,8 @@ make site
 python3 -m http.server 8000 --directory build/site
 ```
 
-`website/data/manifest.json` pins the compressed corpus, translation cache and
-IMABI lookup catalog by
+`website/data/manifest.json` pins the compressed corpus, translation cache,
+DeepSeek usage lines and IMABI lookup catalog by
 SHA-256 and byte count. `scripts/build_site.py` checks those digests, refuses an
 empty corpus or incomplete translation cache, generates both sites, and builds
 and schema-validates both downloadable Yomitan ZIPs. Source content is attributed
@@ -46,8 +46,8 @@ model in CI. Enable GitHub Pages with **GitHub Actions** as its source. Pushes t
    neighbour), and the answering model before caching the result. Re-running resumes by content hash, and
    text the committed snapshot already translates is never sent again.
 4. Run `make publish-data REVISION=YYYY.MM.DD[.N]` to update the compressed
-   publication snapshot. It requires every registered source and every requested
-   English translation.
+   publication snapshot. It requires every registered source, every requested
+   English translation and a usage line (or a recorded skip) for every entry.
 5. Run `make site`, inspect both editions in a browser, then commit the changed
    snapshot, manifests and code. The next Pages deployment rebuilds them.
 
@@ -69,6 +69,32 @@ length, no HTML or markdown) and asked again with the failure as feedback.
 `make usage-notes` resumes by entry identity, input hash and prompt version from
 `data/usage-notes/usage.json`; the key is read from `COMPUTE_CHEAP_API_KEY` (or
 `--env-file`) and never stored. Builds stay offline.
+
+An alias or redirect entry has no source text of its own, so it is never sent
+to the model: it inherits the line (or the skip reason) of the entry its
+headword points to, copied from the stored notes and marked `inherited` with
+the target's identity in `inheritedFrom`. Only illustration-only rows, which
+have neither source text nor a target, stay without a line
+(`no-source-text`). `--publish website/data/usage-notes.json.gz` writes the
+publication file: the model, the prompt version and one record per entry
+(`ok` with its line, `inherited` with its line and source, or `skipped` with
+its reason), sorted and gzipped with a fixed mtime so the same notes always
+produce the same bytes and digest. It refuses to write while any entry is
+still an error. `--reask file.json` (an object of entry identity to problem
+text) drops those stored answers and asks DeepSeek again with the problem as
+feedback, so a weak line is rewritten by the model, never by hand.
+
+`make publish-data` pins that file in `manifest.json` and re-emits it, so a
+fresh clone with no local cache reproduces the same bytes. `scripts/build_site.py`
+checks the digest (a notes file that does not match fails the build) and copies
+each line onto its entry as `usageLine`, keyed by entry identity, which is built
+from the headword and its source rows and so survives translation. The line is
+the first element of the card, above the compact block, in both dictionaries,
+and sits under the heading of the matching article on both websites. It is
+labelled `AI-written by DeepSeek` in the card, on the page and in the archive's
+attribution; an entry the model skipped renders nothing at all. `usage-notes.json.gz`
+is not part of `corpus.json.gz`: the corpus stays exactly what the sources
+produce, and the lines are attached at build time.
 
 ## Illustrations
 
@@ -166,6 +192,27 @@ titles. Source IDs, meanings and structures guard the evidence against drift.
 Publication fails if a source record has no Japanese form. Partial acquisition
 builds retain new, unreviewed source records for subsequent catalog review.
 Known literal endings receive conservative Yomitan conjugation classes.
+
+### Patterns explained inside a broader entry
+
+Some sources explain a pattern only as one section of a broader entry: both HJGP
+editions explain NがNだけに as the third section of が. The keymap files a source
+row under one point, so readers who look the pattern up would not find it. Two
+steps put such a pattern under its own headword:
+
+1. A record that is only about the pattern but was filed under a piece of its
+   heading is moved by a `RestoreHeading` correction in
+   `bugd.source_corrections`. どんなとき and 毎日のんびり日本語教師 print `が～だけに`;
+   their banks cut it into `が` and `だけに`.
+2. `data/corrections/pattern_entries.json` (`bugd.pattern_entries`, applied by
+   `make merge`) adds word-for-word excerpts of the broader records, which stay
+   complete where they are; a "See also" pointer on the entries readers try
+   first; and redirects from other notations and from the fixed forms the sources
+   write, such as `場所が場所だけに`.
+
+Popups match literal text, so hovering finds the pattern only with a noun listed
+there. With any other noun, hovering だけに shows the explanations and the pointer.
+An excerpt, form or pointer that no longer matches its record fails the merge.
 
 See [coverage and hover examples](lookup-coverage.md). Run
 `PYTHONPATH=src python scripts/audit_popup_coverage.py` for current per-source

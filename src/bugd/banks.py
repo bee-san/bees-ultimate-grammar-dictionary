@@ -41,6 +41,7 @@ from .dialects import prose_to_html
 from .english import credit, translation_models
 from .repeats import fold
 from .richtext import html_to_content, html_to_text
+from . import usage_notes
 
 #: Marker attributes for this dictionary's own CSS.
 #:
@@ -1673,6 +1674,31 @@ def _ninjal_block(point: GrammarPoint) -> dict:
     }
 
 
+def _lookup_link(expression: str) -> dict:
+    return {"tag": "a", "href": f"?query={expression}&wildcards=off", "lang": "ja", "content": expression}
+
+
+def _section_block(point: GrammarPoint) -> dict | None:
+    """Where an excerpt's full record is (`bugd.pattern_entries`)."""
+    section = point.provenance.get("section") if isinstance(point.provenance, dict) else None
+    if not section:
+        return None
+    return {"tag": "div", "data": {"section": ""}, "lang": "en",
+            "content": ["From this source’s entry ", _lookup_link(section["entry"])]}
+
+
+def _see_also_block(entry: MergedEntry) -> dict | None:
+    """Pointers to more specific patterns that readers look for here."""
+    if not entry.see_also:
+        return None
+    body: list[object] = ["See also "]
+    for position, target in enumerate(entry.see_also):
+        if position:
+            body.append(", ")
+        body.append(_lookup_link(target))
+    return {"tag": "div", "data": {"seeAlso": ""}, "lang": "en", "content": body}
+
+
 def _source_block(point: GrammarPoint) -> list[object]:
     """One contributing source's substance, as renderable nodes.
 
@@ -1687,6 +1713,9 @@ def _source_block(point: GrammarPoint) -> list[object]:
     ):
         return [_ninjal_block(point)]
     body: list[object] = []
+    section = _section_block(point)
+    if section is not None:
+        body.append(section)
     # A source's own register marking (DOJG v2: "Used mainly in written
     # language") qualifies everything the section says, so it comes first.
     register = point.provenance.get("register") if isinstance(point.provenance, dict) else None
@@ -2009,15 +2038,36 @@ def _crossreference_block(entry: MergedEntry) -> dict | None:
     for position, target in enumerate(targets):
         if position:
             body.append(", ")
-        body.append(
-            {
-                "tag": "a",
-                "href": f"?query={target}&wildcards=off",
-                "lang": "ja",
-                "content": target,
-            }
-        )
+        body.append(_lookup_link(target))
     return {"tag": "div", "data": {"crossref": ""}, "content": body}
+
+
+def _usage_block(entry: MergedEntry) -> dict | None:
+    """The DeepSeek-written usage line: the first thing a reader sees.
+
+    It sits above the compact block, in its own quiet surface, because it is a
+    different voice from the sources below: one plain English sentence saying
+    when the point is really used and what nuance it carries, written by
+    `bugd.usage_notes.MODEL` from that entry's own excerpts. The credit is a
+    small mark at the end of the line, so a reader can tell it apart from the
+    sources' text without it competing with the sentence.
+
+    An entry the model skipped returns None, so nothing renders for it — no
+    empty box, no placeholder.
+    """
+    line = " ".join(str(entry.usage_line or "").split())
+    if not line:
+        return None
+    return {
+        "tag": "div",
+        "data": {"usageLine": ""},
+        "lang": "en",
+        "content": [
+            _span("usageText", line),
+            " ",
+            _span("usageCredit", usage_notes.CREDIT),
+        ],
+    }
 
 
 def _compact_block(entry: MergedEntry) -> tuple[dict, str]:
@@ -2090,7 +2140,11 @@ def build_term_entry(entry: MergedEntry, sequence: int) -> list:
         raise MalformedPayload("term-entry sequence must be a positive integer")
 
     compact, headline = _compact_block(entry)
-    content: list[object] = [compact]
+    usage = _usage_block(entry)
+    content: list[object] = [usage, compact] if usage is not None else [compact]
+    see_also = _see_also_block(entry)
+    if see_also is not None:
+        content.append(see_also)
     source_blocks = _source_blocks(entry, headline)
     if not source_blocks:
         # No per-source disclosure will render. Two honest fallbacks, in order:
@@ -2148,6 +2202,7 @@ def build_index(
     index_url: str | None = DICTIONARY_INDEX_URL,
     download_url: str | None = DICTIONARY_DOWNLOAD_URL,
     source_labels: dict[str, str] | None = None,
+    usage_credit: str | None = None,
 ) -> dict:
     """Build `index.json` for the unified dictionary.
 
@@ -2189,6 +2244,10 @@ def build_index(
             # Readings for headwords no source spells come from these.
             " Headword readings: JMdict (EDRDG, CC BY-SA 4.0), SudachiDict and Jiten."
         )
+    if usage_credit:
+        # The usage lines are not a source's words, so they are credited apart
+        # from the sources, beside the translators' credit.
+        index["attribution"] = (index.get("attribution", "") + " " + usage_credit).strip()
     if (index_url is None) != (download_url is None):
         raise MalformedPayload("a self-updating index requires both indexUrl and downloadUrl")
     if index_url is not None and download_url is not None:

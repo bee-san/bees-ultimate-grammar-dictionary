@@ -1,5 +1,5 @@
 {
-  "revision": "2026.11.30.2",
+  "revision": "2026.12.25",
   "models": [
     "claude-haiku-5-5",
     "gpt-6-luna"
@@ -23,16 +23,20 @@
     "ninjal_bunkei",
     "yokubi"
   ],
-  "entries": 8000,
-  "translations": 59627,
+  "entries": 8042,
+  "translations": 59631,
   "files": {
     "corpus.json.gz": {
-      "sha256": "32e054675f6730b54cc872096870f1c2597c1378d4f567480c466309e654310e",
-      "byteCount": 14314371
+      "sha256": "0e282a32ce3bd28cb59822dc54e71b969c6f1b3f4a1b2a3642cd03e261b25527",
+      "byteCount": 14318944
     },
     "translations.en.json.gz": {
-      "sha256": "e9f7d50b770a4caf9cf5e05affbc042418e7db1b49d54725928f2dd9a188bf1e",
-      "byteCount": 5850236
+      "sha256": "e695e7d1e76c98aef3afa38791eafe68fa14657f19e1c3382eaf3ab6c55ff6c0",
+      "byteCount": 5850923
+    },
+    "usage-notes.json.gz": {
+      "sha256": "0122e258f84413119464a7bbb52b249b47d991722e27cb44eb944506ac26fc6e",
+      "byteCount": 420702
     },
     "imabi-lookups.json": {
       "sha256": "160068f47ecebc3e384e5affee6cc8e97ffab300464f65a2d740e6a1c22b034a",

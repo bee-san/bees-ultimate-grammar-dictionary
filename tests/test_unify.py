@@ -806,6 +806,7 @@ def test_the_real_corpus_merges_into_the_expected_shape(corpus):
     # all_about_particles: 69 particles, attach-only, adding 42 senses (2026.11.30).
     # edewakaru: 15 collapsed posts are senses again (2026.11.30.1).
     # kurabete_joshi: 112 particle/affix entries, attach-only (2026.11.30.2).
+    # NがNだけに: two records moved out of が into one entry (2026.12.24).
     from collections import Counter
     assert dict(Counter(source for source, _ in rows)) == {
         "aiueo": 761, "all_about_particles": 69, "bunpou": 534, "bunpro": 964, "dojg": 751,
@@ -815,12 +816,12 @@ def test_the_real_corpus_merges_into_the_expected_shape(corpus):
         "ninjal_bunkei": 800, "yokubi": 132,
     }
     assert stats["corpus"]["sourceRows"] == 12117
-    assert stats["unified"]["pointEntries"] == 3800
+    assert stats["unified"]["pointEntries"] == 3801
     assert stats["unified"]["redirectEntries"] == 2856
-    assert stats["unified"]["entries"] == 6656
-    assert stats["unified"]["senses"] == 6246
+    assert stats["unified"]["entries"] == 6657
+    assert stats["unified"]["senses"] == 6245
     assert stats["unified"]["multiSenseEntries"] == 314
-    assert stats["unified"]["multiSourceEntries"] == 1595
+    assert stats["unified"]["multiSourceEntries"] == 1596
     assert len(stats["corpus"]["sources"]) == 17
 
 

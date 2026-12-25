@@ -149,6 +149,7 @@ def _to_merged_entry(entry: dict) -> Any:
         expression=entry["expression"],
         variants=tuple(entry.get("variants") or ()),
         contributions=contributions,
+        usage_line=entry.get("usageLine"),
     )
     return merged
 

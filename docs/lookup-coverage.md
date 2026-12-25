@@ -53,6 +53,10 @@ have; term-bank rows are lookup entries, not separate lessons.
   URLs. Conjugation and reading lookups cannot reach them.
 - Known verb and adjective endings carry Yomitan conjugation classes. This lets
   forms such as `すぎた`, `にくかった`, `込んだ` and `ことにした` find their lemmas.
+- NがNだけに has its own entry. A pattern with a changing noun cannot be matched in
+  general, so 18 fixed forms the sources write (`場所が場所だけに`,
+  `値段が値段なだけに`) redirect to it, from the noun or from が. With any other
+  noun, hover だけに.
 - Every source disclosure says when further explanations are on the linked
   article. Full articles retain every matched source record and its identity.
 - HJGP articles stored in a `meaning` field now get their own popup disclosure;
@@ -79,6 +83,7 @@ sentences; both editions should return the listed entry and source.
 | 学生とはいえ、 | とはいえ | とはいえ | どんなとき |
 | 天才と言っても過言ではない。 | と言っても | と言っても過言ではない | NINJAL |
 | 雨だ。そのうえ風も強い。 | そのうえ | その上 | DoJG |
+| 場所が場所だけに静かにした。 | 場所が場所だけに | NがNだけに | どんなとき |
 
 The coverage claim is **findability by Japanese form or topic**, not automatic
 recognition of every sentence construction. For discontinuous grammar, hover

@@ -29,7 +29,9 @@ A correction is one of:
 * a ``SetExpression`` — re-home a mis-scoped record onto a different headword so
   the merge stage groups it correctly (used only for A7, where nihongo_net's
   ``に至るまで`` record is actually a ``に至る`` record — its structure omits まで
-  and none of its examples contain まで).
+  and none of its examples contain まで);
+* a ``RestoreHeading`` — file a record under the pattern its producer's heading
+  names, where the producer's bank indexed only a piece of that heading.
 """
 
 from __future__ import annotations
@@ -110,6 +112,46 @@ class SetExpression:
 
 
 @dataclass(frozen=True)
+class RestoreHeading:
+    """File a record under the pattern its producer's heading names.
+
+    The community banks cut a printed heading at its ``～`` and index the pieces:
+    ``が～だけに`` became the headwords ``が`` and ``だけに``, and the explanation of
+    NがNだけに ended up among the senses of the particle が. ``source_id`` is the cut
+    headword, so it names sibling rows as well; ``heading`` (kept by the producer in
+    ``variants``) selects the row. The siblings pass through unchanged.
+
+    The producer's copy of the row under another piece only redirects, so it keeps
+    its headword and redirects to ``expression``.
+    """
+
+    expression: str
+    expect: str
+    heading: str
+    finding: str
+
+    def apply(self, point: GrammarPoint) -> GrammarPoint:
+        if self.heading not in point.variants or point.expression == self.expression:
+            return point
+        if point.provenance.get("syntheticLookupForm"):
+            if point.provenance.get("canonicalExpression") not in (self.expect, self.expression):
+                raise SourceCorrectionError(
+                    f"correction {self.finding} for {point.source}#{point.source_id} "
+                    f"expected a redirect to {self.expect!r}"
+                )
+            return dataclasses.replace(
+                point, provenance={**point.provenance, "canonicalExpression": self.expression}
+            )
+        if point.expression != self.expect:
+            raise SourceCorrectionError(
+                f"correction {self.finding} for {point.source}#{point.source_id} "
+                f"expected expression {self.expect!r}, found {point.expression!r}"
+            )
+        # The reading spelled the piece, not the pattern.
+        return dataclasses.replace(point, expression=self.expression, reading=None)
+
+
+@dataclass(frozen=True)
 class HedgeAbsolute:
     """Soften an unqualified absolute restriction into a source-attributed tendency.
 
@@ -178,7 +220,10 @@ class SourceCorrectionError(Exception):
     """A recorded correction did not match the extracted record it targets."""
 
 
-Correction = ReplaceIn | SetExpression | HedgeAbsolute
+Correction = ReplaceIn | SetExpression | RestoreHeading | HedgeAbsolute
+
+#: Both community sources that explain NがNだけに print it as が～だけに.
+_N_GA_N_DAKENI = RestoreHeading("NがNだけに", "が", "が～だけに", "heading-ga-dakeni")
 
 # ---------------------------------------------------------------------------
 # The closed table: eight Class-A defects (UGD-11d-A / card t_62bd276f).
@@ -242,6 +287,10 @@ CORRECTIONS: dict[tuple[str, str], tuple[Correction, ...]] = {
     ("nihongo_net", "に至る / 〜に至るまで"): (
         SetExpression("に至る", "に至る / 〜に至るまで", "A7"),
     ),
+    # NがNだけに, reported by a reader: nobody who looked it up found it under が.
+    ("donna_toki", "が"): (_N_GA_N_DAKENI,),
+    ("nihongo_no_sensei", "が"): (_N_GA_N_DAKENI,),
+    ("nihongo_no_sensei", "だけに"): (_N_GA_N_DAKENI,),
     # UGD-16. bunpou/247 glues an editorial comparison note onto its headword with
     # a newline: '〜向けに\n類似文型「〜向き」との違い'. A multi-line string is not a
     # lookup form -- the packaged ?query= cross-reference already truncated at the
@@ -425,6 +474,7 @@ __all__ = [
     "RETIRED",
     "HedgeAbsolute",
     "ReplaceIn",
+    "RestoreHeading",
     "SetExpression",
     "SourceCorrectionError",
     "correct_point",

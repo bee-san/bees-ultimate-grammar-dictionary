@@ -60,9 +60,12 @@ div role=grammarCard  lang=ja          (root, 2419)
 │  ├─ summary → span role=sourceName   (3661)   per-source attribution badge
 │  └─ (sense | senseLabel sense)+      (senseLabel 887 when >1 sense)
 │     └─ div role=sense
+│        ├─ div role=section lang=en   → text + a  (excerpt: the entry with the full record)
 │        ├─ div role=prose lang=ja     (explanation; may contain ruby)
 │        ├─ ul  role=patterns          (1201) → li role=pattern (6479)
 │        └─ ul  role=examples          (4102) → li role=example → span role=ja[/en]
+├─ div role=seeAlso lang=en            → text + a  (pointer to a more specific pattern,
+│                                         right after the compact block; `bugd.pattern_entries`)
 ├─ div role=crossref                   (242)  → text + a  (redirect to related point)
 └─ div role=listedOnly lang=en         (109)  → text,a,text (external-link-only entries)
 ```

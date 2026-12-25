@@ -37,7 +37,7 @@ function lookup(text, hover) {
     return hits;
 }
 for (const {text, hover, term, source} of cases) {
-    assert(lookup(text, hover).has(`${term}\t${source}`), `No ${source} hit for ${term}: ${text} at ${hover}`);
+    assert(lookup(text, hover).has(source === null ? term : `${term}\t${source}`), `No ${source ?? 'redirect'} hit for ${term}: ${text} at ${hover}`);
 }
 for (const {text, hover, term} of absent) {
     assert(!lookup(text, hover).has(term), `Unexpected ${term} hit: ${text} at ${hover}`);

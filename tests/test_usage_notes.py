@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import gzip
+import hashlib
 import io
 import json
 import pathlib
@@ -199,7 +201,8 @@ def test_a_batch_asks_again_with_feedback_and_records_errors(monkeypatch, tmp_pa
     assert served == ["deepseek-v4.1-flash-1214-uncensored"]
     assert len(calls) == 2 and calls[1][0] == [first["id"], second["id"]]
     assert {item["id"] for item in calls[1][1]} == {first["id"], second["id"]}
-    assert any(entry["why"] == "line: too long" for entry in rejected)
+    assert any(entry["why"].startswith("line: too long") for entry in rejected)
+    assert any("characters, limit 120" in entry["why"] for entry in rejected)
 
 
 def test_entries_still_unanswered_after_retries_are_errors(monkeypatch):
@@ -310,42 +313,60 @@ def test_main_generates_skips_and_reuses_cache(monkeypatch, tmp_path):
     corpus = {"sourceLabels": {}, "entries": [
         entry("は", point("dojg", "1", meaning="topic marker", explanation="Marks the topic of a sentence.")),
         entry("Hiragana", point("imabi", "2", explanation="This lesson is about hiragana.")),
+        entry("を契機に", point("dojg", "3", meaning="as a chance to", explanation="Used for a turning point.")),
         entry("けいきにして", point("reading", "->けいきにして", provenance={"aliasOf": "を契機に"})),
     ]}
     corpus_path = tmp_path / "corpus.json"
     corpus_path.write_text(json.dumps(corpus, ensure_ascii=False))
     cache_path = tmp_path / "usage.json"
     report_path = tmp_path / "report.json"
+    published_path = tmp_path / "usage-notes.json.gz"
     calls = []
 
     def fake_call(items, key, feedback=None):
         calls.append([item["id"] for item in items])
         answers = []
         for item in items:
-            if item["headword"] == "は":
-                answers.append({"id": item["id"], "headword": "は", "status": "ok",
-                                "line": "Marks the topic of a sentence, unlike が.", "reason": ""})
-            else:
+            if item["headword"] == "Hiragana":
                 answers.append({"id": item["id"], "headword": item["headword"], "status": "skip",
                                 "line": "", "reason": "not-a-grammar-point"})
+            else:
+                answers.append({"id": item["id"], "headword": item["headword"], "status": "ok",
+                                "line": f"Line for {item['headword']}, unlike its neighbour.", "reason": ""})
         return answers, {"prompt_tokens": 50, "completion_tokens": 10, "total_tokens": 60}, "deepseek-v4.1-flash"
 
     monkeypatch.setattr(generator, "call_api", fake_call)
     monkeypatch.setenv("COMPUTE_CHEAP_API_KEY", "test-key")
-    args = ["--corpus", str(corpus_path), "--cache", str(cache_path), "--report", str(report_path)]
+    args = ["--corpus", str(corpus_path), "--cache", str(cache_path), "--report", str(report_path),
+            "--publish", str(published_path)]
     assert generator.main(args) == 0
     report = json.loads(report_path.read_text())
-    assert report["counts"] == {"total": 3, "ok": 1, "skipped": 2, "error": 0,
-                                "skipReasons": {"no-source-text": 1, "not-a-grammar-point": 1}}
+    assert report["counts"] == {"total": 4, "ok": 2, "inherited": 1, "skipped": 1, "error": 0,
+                                "skipReasons": {"not-a-grammar-point": 1}}
     assert report["usageThisRun"]["totalTokens"] == 60
-    assert len(calls) == 1 and len(calls[0]) == 2  # the alias entry never reaches the API
+    assert len(calls) == 1 and len(calls[0]) == 3  # the alias entry never reaches the API
     cache = notes.load_cache(cache_path)
-    assert notes.counts(cache["entries"])["ok"] == 1
+    assert notes.counts(cache["entries"])["ok"] == 2
+    alias_id = notes.entry_identity(corpus["entries"][3])
+    target_id = notes.entry_identity(corpus["entries"][2])
+    alias_record = cache["entries"][alias_id]
+    assert alias_record["status"] == "inherited"
+    assert alias_record["line"] == "Line for を契機に, unlike its neighbour."
+    assert alias_record["inheritedFrom"] == target_id
+    # The published file carries the line, the model and the prompt version.
+    published = json.loads(gzip.decompress(published_path.read_bytes()))
+    assert published["model"] == notes.MODEL and published["promptVersion"] == notes.PROMPT_VERSION
+    assert published["entries"][alias_id] == {"status": "inherited",
+                                              "line": "Line for を契機に, unlike its neighbour.",
+                                              "inheritedFrom": target_id}
+    assert published["entries"][notes.entry_identity(corpus["entries"][1])] == {
+        "status": "skipped", "reason": "not-a-grammar-point"}
+    assert report["published"]["sha256"] == hashlib.sha256(published_path.read_bytes()).hexdigest()
 
     # A rerun reuses every record and calls the API zero times.
     assert generator.main(args) == 0
     assert len(calls) == 1
-    assert json.loads(report_path.read_text())["reused"] == 3
+    assert json.loads(report_path.read_text())["reused"] == 4
 
 
 def test_main_reasks_only_changed_entries(monkeypatch, tmp_path):
@@ -375,6 +396,57 @@ def test_main_reasks_only_changed_entries(monkeypatch, tmp_path):
     assert len(calls) == 2
 
 
+def test_reask_drops_the_stored_answer_and_tells_the_model_what_was_wrong(monkeypatch, tmp_path):
+    corpus = {"sourceLabels": {}, "entries": [
+        entry("ごとし", point("dojg", "1", meaning="like", explanation="A literary form meaning like.")),
+    ]}
+    corpus_path = tmp_path / "corpus.json"
+    corpus_path.write_text(json.dumps(corpus, ensure_ascii=False))
+    cache_path = tmp_path / "usage.json"
+    identity = notes.entry_identity(corpus["entries"][0])
+    cache = notes.empty_cache()
+    cache["entries"][identity] = notes.ok_record(
+        "ごとし", notes.input_hash(notes.build_input(corpus["entries"][0])),
+        "Literary and now only written; sentence-final ごとし, adverbial ごとく.")
+    notes.save_cache(cache_path, cache)
+    reask_path = tmp_path / "reask.json"
+    reask_path.write_text(json.dumps({identity: "merely lists forms; say how it is used"}))
+    seen = []
+
+    def fake_call(items, key, feedback=None):
+        seen.append(feedback)
+        return ([{"id": item["id"], "headword": item["headword"], "status": "ok",
+                  "line": "Literary and now only written, used to liken one thing to another.",
+                  "reason": ""} for item in items],
+                {"prompt_tokens": 5, "completion_tokens": 5, "total_tokens": 10}, "deepseek-v4.1-flash")
+
+    monkeypatch.setattr(generator, "call_api", fake_call)
+    monkeypatch.setenv("COMPUTE_CHEAP_API_KEY", "test-key")
+    args = ["--corpus", str(corpus_path), "--cache", str(cache_path), "--reask", str(reask_path)]
+    assert generator.main(args) == 0
+    assert len(seen) == 1 and seen[0][0]["problem"] == "merely lists forms; say how it is used"
+    assert notes.load_cache(cache_path)["entries"][identity]["line"].startswith("Literary and now")
+
+
+def test_a_full_run_prunes_records_not_in_the_corpus(monkeypatch, tmp_path):
+    corpus = {"sourceLabels": {}, "entries": [
+        entry("は", point("dojg", "1", meaning="topic marker", explanation="Marks the topic of a sentence.")),
+    ]}
+    corpus_path = tmp_path / "corpus.json"
+    corpus_path.write_text(json.dumps(corpus, ensure_ascii=False))
+    cache_path = tmp_path / "usage.json"
+    cache = notes.empty_cache()
+    cache["entries"]["stale0000000000"] = notes.ok_record("old", "h", "A line for an entry that was renamed.")
+    notes.save_cache(cache_path, cache)
+    monkeypatch.setattr(generator, "call_api", lambda items, key, feedback=None: (
+        [{"id": item["id"], "headword": item["headword"], "status": "ok",
+          "line": "Marks the topic of a sentence, unlike が.", "reason": ""} for item in items],
+        {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}, "deepseek-v4.1-flash"))
+    monkeypatch.setenv("COMPUTE_CHEAP_API_KEY", "test-key")
+    assert generator.main(["--corpus", str(corpus_path), "--cache", str(cache_path)]) == 0
+    assert "stale0000000000" not in notes.load_cache(cache_path)["entries"]
+
+
 def test_select_entries_reports_unknown_headwords():
     entries = [{"expression": "は"}]
     assert generator.select_entries(entries, ["は"], None) == entries
@@ -393,3 +465,126 @@ def test_dry_run_prints_inputs_without_a_key(tmp_path, capsys, monkeypatch):
     printed = json.loads(capsys.readouterr().out.strip())
     assert printed["headword"] == "は"
     assert printed["sources"][0]["meaning"] == "topic marker"
+
+
+# --------------------------------------------------------------------------- aliases
+
+def alias(expression: str, target: str, label: str = "文法") -> dict:
+    return entry(expression, point("folded", f"->{expression}",
+                                   provenance={"aliasOf": target, "entryShape": "alias-redirect",
+                                               "sourceLabel": label}))
+
+
+def test_an_alias_inherits_its_targets_line_and_records_where_it_came_from():
+    target = entry("を契機に", point("dojg", "1", meaning="as a chance to", explanation="A turning point."))
+    redirect = alias("けいきにして", "を契機に")
+    records = {notes.entry_identity(target): notes.ok_record(
+        "を契機に", notes.input_hash(notes.build_input(target)), "Marks the turning point something starts from.")}
+    notes.resolve_inherited([target, redirect], records)
+    record = records[notes.entry_identity(redirect)]
+    assert record["status"] == "inherited"
+    assert record["line"] == "Marks the turning point something starts from."
+    assert record["inheritedFrom"] == notes.entry_identity(target)
+    assert notes.line_for(records, notes.entry_identity(redirect)) == record["line"]
+
+
+def test_an_alias_to_a_skipped_target_inherits_the_skip_reason():
+    target = entry("Hiragana", point("imabi", "1", explanation="A lesson about hiragana."))
+    redirect = alias("ひらがな", "Hiragana")
+    records = {notes.entry_identity(target): notes.skipped_record(
+        "Hiragana", notes.input_hash(notes.build_input(target)), notes.NOT_A_GRAMMAR_POINT)}
+    notes.resolve_inherited([target, redirect], records)
+    record = records[notes.entry_identity(redirect)]
+    assert record["status"] == "skipped" and record["reason"] == notes.NOT_A_GRAMMAR_POINT
+    assert record["inheritedFrom"] == notes.entry_identity(target)
+
+
+def test_an_alias_to_a_missing_or_failed_target_is_an_error():
+    redirect = alias("けいきにして", "を契機に")
+    records: dict = {}
+    notes.resolve_inherited([redirect], records)
+    assert records[notes.entry_identity(redirect)]["status"] == "error"
+    assert "not found" in records[notes.entry_identity(redirect)]["error"]
+
+    target = entry("を契機に", point("dojg", "1", meaning="as a chance to"))
+    records = {notes.entry_identity(target): notes.error_record(
+        "を契機に", notes.input_hash(notes.build_input(target)), "HTTP 500")}
+    notes.resolve_inherited([target, redirect], records)
+    assert records[notes.entry_identity(redirect)]["status"] == "error"
+    assert "no line yet" in records[notes.entry_identity(redirect)]["error"]
+
+
+def test_an_alias_chain_settles_on_the_final_target():
+    target = entry("を契機に", point("dojg", "1", meaning="as a chance to"))
+    middle = alias("けいきとして", "を契機に")
+    last = alias("けいきにして", "けいきとして")
+    records = {notes.entry_identity(target): notes.ok_record(
+        "を契機に", notes.input_hash(notes.build_input(target)), "Marks the turning point something starts from.")}
+    notes.resolve_inherited([target, middle, last], records)
+    assert records[notes.entry_identity(last)]["status"] == "inherited"
+    assert records[notes.entry_identity(last)]["line"] == records[notes.entry_identity(target)]["line"]
+
+
+def test_an_alias_to_a_headword_with_two_senses_picks_the_right_entry():
+    first = entry("ごとき", point("edewakaru", "1", meaning="like"), variants=("〜ごとき",))
+    second = entry("ごとき", point("aiueo", "2", meaning="like"), point("dojg", "3", meaning="like"),
+                   variants=("〜ごとき", "ごとく", "ごとし"))
+    # The alias's own spelling is a form of the second entry only.
+    by_form = alias("ごとし", "ごとき")
+    by_form["variants"] = []
+    records = {notes.entry_identity(first): notes.ok_record(
+        "ごとき", notes.input_hash(notes.build_input(first)), "First sense line for the pattern."),
+        notes.entry_identity(second): notes.ok_record(
+            "ごとき", notes.input_hash(notes.build_input(second)), "Second sense line for the pattern.")}
+    notes.resolve_inherited([first, second, by_form], records)
+    assert records[notes.entry_identity(by_form)]["inheritedFrom"] == notes.entry_identity(second)
+
+    # No form match: the alias's source label picks the entry that holds it.
+    labelled = alias("かのごとき", "ごとき", label="AIUEO JLPT Grammar")
+    records[notes.entry_identity(first)] = notes.ok_record(
+        "ごとき", notes.input_hash(notes.build_input(first)), "First sense line for the pattern.")
+    second["contributions"][0]["provenance"] = {"sourceLabel": "AIUEO JLPT Grammar"}
+    notes.resolve_inherited([first, second, labelled], records)
+    assert records[notes.entry_identity(labelled)]["inheritedFrom"] == notes.entry_identity(second)
+
+    # Neither: the entry with more source rows wins, and the choice is stable.
+    plain = alias("ごときだ", "ごとき", label="unknown")
+    notes.resolve_inherited([first, second, plain], records)
+    assert records[notes.entry_identity(plain)]["inheritedFrom"] == notes.entry_identity(second)
+
+
+# --------------------------------------------------------------------------- publication
+
+def test_published_notes_are_reproducible_and_carry_the_model_and_prompt_version():
+    cache = notes.empty_cache()
+    cache["entries"]["b"] = notes.ok_record("は", "h1", "Marks the topic of a sentence, unlike が.")
+    cache["entries"]["a"] = notes.inherited_record("けいきにして", "h2", "Marks the turning point.", "t")
+    cache["entries"]["c"] = notes.skipped_record("Hiragana", "h3", notes.NOT_A_GRAMMAR_POINT)
+    first = notes.published_bytes(cache)
+    second = notes.published_bytes(json.loads(json.dumps(cache)))
+    assert first == second
+    assert first[4:8] == b"\x00\x00\x00\x00"  # fixed gzip mtime
+    data = json.loads(gzip.decompress(first))
+    assert data["model"] == notes.MODEL and data["promptVersion"] == notes.PROMPT_VERSION
+    assert list(data["entries"]) == ["a", "b", "c"]
+    assert data["entries"]["a"] == {"status": "inherited", "line": "Marks the turning point.",
+                                    "inheritedFrom": "t"}
+    assert data["entries"]["c"] == {"status": "skipped", "reason": notes.NOT_A_GRAMMAR_POINT}
+
+
+def test_publishing_refuses_an_unfinished_cache(tmp_path):
+    cache = notes.empty_cache()
+    cache["entries"]["a"] = notes.error_record("は", "h1", "HTTP 500")
+    with pytest.raises(ValueError, match="no answer"):
+        notes.write_published(tmp_path / "usage-notes.json.gz", cache)
+    assert not (tmp_path / "usage-notes.json.gz").exists()
+
+
+def test_write_published_returns_the_digest_and_size(tmp_path):
+    cache = notes.empty_cache()
+    cache["entries"]["a"] = notes.ok_record("は", "h1", "Marks the topic of a sentence, unlike が.")
+    path = tmp_path / "usage-notes.json.gz"
+    digest, size = notes.write_published(path, cache)
+    raw = path.read_bytes()
+    assert digest == hashlib.sha256(raw).hexdigest() and size == len(raw)
+    assert not path.with_suffix(".gz.tmp").exists()

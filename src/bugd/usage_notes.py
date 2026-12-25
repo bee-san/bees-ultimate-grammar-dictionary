@@ -14,12 +14,14 @@ Cache: `entries` maps an entry's identity to a record that pins the input hash
 and prompt version it was written for. A record is reused only when both still
 match, so a rerun redoes exactly the entries whose input or prompt changed.
 Rows that share a headword but differ in their source records have different
-identities and so get their own lines.
+identities and so get their own lines. Alias entries carry no source text of
+their own and inherit the line of the entry they redirect to.
 """
 
 from __future__ import annotations
 
 import collections
+import gzip
 import hashlib
 import json
 import pathlib
@@ -27,10 +29,18 @@ import re
 
 #: The only model that writes usage lines.
 MODEL = "deepseek-v4.1-flash"
+#: The name readers see, credited beside every line.
+MODEL_NAME = "DeepSeek"
+#: The discreet mark that tells a reader the line is AI-written, not a source's.
+CREDIT = f"AI-written by {MODEL_NAME}"
+#: The archive-level credit, beside the sources and the translators in index.json.
+ATTRIBUTION = f"Usage lines: {CREDIT} ({MODEL})."
 #: OpenAI-compatible chat-completions endpoint.
 API_BASE = "https://inference.compute.cheap/v1"
 #: Part of every cache record, so a prompt change redoes every entry.
 PROMPT_VERSION = 3
+#: The compressed publication file `make publish-data` pins in the manifest.
+FILE_NAME = "usage-notes.json.gz"
 
 MAX_LINE_CHARS = 120
 MIN_LINE_CHARS = 15
@@ -43,6 +53,11 @@ NOT_A_GRAMMAR_POINT = "not-a-grammar-point"
 NO_NUANCE_IN_SOURCES = "no-nuance-in-sources"
 MODEL_SKIP_REASONS = (NOT_A_GRAMMAR_POINT, NO_NUANCE_IN_SOURCES)
 SKIP_REASONS = (NO_SOURCE_TEXT, *MODEL_SKIP_REASONS)
+
+#: An alias or redirect entry has no source text of its own; it carries the
+#: line (or skip reason) of the entry its headword points to, copied from the
+#: stored notes with no API call. `inheritedFrom` names that entry's identity.
+INHERITED = "inherited"
 
 #: Sources that explain in English (same classification as `bugd.banks`).
 #: English excerpts are offered to the model before Japanese ones, one of each
@@ -370,7 +385,7 @@ def record_is_current(record: object, digest: str, prompt_version: int = PROMPT_
     if record.get("promptVersion") != prompt_version or record.get("inputHash") != digest:
         return False
     # "error" records are retried on the next run.
-    return record.get("status") in ("ok", "skipped")
+    return record.get("status") in ("ok", "skipped", INHERITED)
 
 
 def skipped_record(headword: str, digest: str, reason: str) -> dict:
@@ -383,6 +398,18 @@ def ok_record(headword: str, digest: str, line: str) -> dict:
             "model": MODEL, "status": "ok", "line": line}
 
 
+def inherited_record(headword: str, digest: str, line: str, source: str) -> dict:
+    """An alias entry's record: the line of the entry it redirects to."""
+    return {"headword": headword, "inputHash": digest, "promptVersion": PROMPT_VERSION,
+            "model": MODEL, "status": INHERITED, "line": line, "inheritedFrom": source}
+
+
+def inherited_skip_record(headword: str, digest: str, reason: str, source: str) -> dict:
+    """An alias entry whose target was skipped: the same skip reason, inherited."""
+    return {"headword": headword, "inputHash": digest, "promptVersion": PROMPT_VERSION,
+            "model": MODEL, "status": "skipped", "reason": reason, "inheritedFrom": source}
+
+
 def error_record(headword: str, digest: str, error: str) -> dict:
     return {"headword": headword, "inputHash": digest, "promptVersion": PROMPT_VERSION,
             "model": MODEL, "status": "error", "error": error}
@@ -391,7 +418,7 @@ def error_record(headword: str, digest: str, error: str) -> dict:
 def line_for(entries: dict, identity: str) -> str | None:
     """The line a published notes file holds for an entry identity, or None."""
     record = entries.get(identity)
-    if not isinstance(record, dict) or record.get("status") != "ok":
+    if not isinstance(record, dict) or record.get("status") not in ("ok", INHERITED):
         return None
     line = record.get("line")
     return line if isinstance(line, str) and line else None
@@ -403,5 +430,222 @@ def counts(entries: dict) -> dict:
     reasons = collections.Counter(
         record.get("reason", "?") for record in entries.values() if record.get("status") == "skipped"
     )
-    return {"total": len(entries), "ok": statuses.get("ok", 0), "skipped": statuses.get("skipped", 0),
-            "error": statuses.get("error", 0), "skipReasons": dict(sorted(reasons.items()))}
+    return {"total": len(entries), "ok": statuses.get("ok", 0), "inherited": statuses.get(INHERITED, 0),
+            "skipped": statuses.get("skipped", 0), "error": statuses.get("error", 0),
+            "skipReasons": dict(sorted(reasons.items()))}
+
+
+# --------------------------------------------------------------------------- aliases
+
+def alias_target(entry: object) -> str | None:
+    """The headword an alias or redirect entry points to, or None."""
+    for point in _get(entry, "contributions") or []:
+        provenance = _get(point, "provenance") or {}
+        target = provenance.get("aliasOf") if isinstance(provenance, dict) else None
+        if target:
+            return str(target)
+    return None
+
+
+def _alias_source_label(entry: object) -> str:
+    for point in _get(entry, "contributions") or []:
+        provenance = _get(point, "provenance") or {}
+        if isinstance(provenance, dict) and provenance.get("aliasOf"):
+            return str(provenance.get("sourceLabel") or "")
+    return ""
+
+
+def _fold(text: object) -> str:
+    return "".join(str(text or "").split())
+
+
+def alias_target_entry(entry: object, by_expression: dict) -> object | None:
+    """The entry an alias redirects to: the one entry its headword names.
+
+    A headword can carry two entries with different senses (different source
+    rows). The alias belongs to the entry whose forms include the alias's own
+    spelling, else to the entry that holds the alias's source, else to the
+    entry with the most source rows (ties broken by identity, so the choice is
+    stable across rebuilds).
+    """
+    target = alias_target(entry)
+    if not target:
+        return None
+    others = by_expression.get(target, [])
+    candidates = [other for other in others if has_source_text(other)]
+    if not candidates:
+        # The target is itself an alias; follow the chain through it.
+        candidates = [other for other in others if alias_target(other)]
+    if not candidates:
+        return None
+    if len(candidates) == 1:
+        return candidates[0]
+    spelling = _fold(_get(entry, "expression"))
+    by_form = [other for other in candidates
+               if any(_fold(form) == spelling for form in (_get(other, "variants") or []))]
+    if len(by_form) == 1:
+        return by_form[0]
+    label = _alias_source_label(entry)
+    if label:
+        by_source = [other for other in candidates
+                     if any((_get(point, "provenance") or {}).get("sourceLabel") == label
+                            for point in (_get(other, "contributions") or []))]
+        if len(by_source) == 1:
+            return by_source[0]
+    return min(candidates, key=lambda other: (-len(_get(other, "contributions") or []), entry_identity(other)))
+
+
+def resolve_inherited(entries: list, records: dict) -> int:
+    """Fill every alias entry from the entry it redirects to. Returns records changed.
+
+    Copies the target's line (or its skip reason) with no API call and records
+    the target's identity in `inheritedFrom`. Chains of aliases settle in as
+    many passes as they are long. An alias whose target has no answer yet is
+    left alone; one whose target failed is an error, so the next run retries.
+    """
+    by_expression: dict = collections.defaultdict(list)
+    identity_of: dict = {}
+    for entry in entries:
+        identity = entry_identity(entry)
+        identity_of[id(entry)] = identity
+        by_expression[_get(entry, "expression") or ""].append(entry)
+    aliases = [entry for entry in entries if alias_target(entry)]
+    changed = 0
+    for _ in range(len(aliases) + 1):
+        progress = False
+        for entry in aliases:
+            identity = identity_of[id(entry)]
+            digest = input_hash(build_input(entry))
+            headword = _get(entry, "expression") or ""
+            target_entry = alias_target_entry(entry, by_expression)
+            if target_entry is None:
+                new = error_record(headword, digest, f"alias target {alias_target(entry)!r} not found")
+            else:
+                source = identity_of[id(target_entry)]
+                target_record = records.get(source)
+                status = target_record.get("status") if isinstance(target_record, dict) else None
+                if status in ("ok", INHERITED) and target_record.get("line"):
+                    new = inherited_record(headword, digest, target_record["line"], source)
+                elif status == "skipped":
+                    new = inherited_skip_record(headword, digest, str(target_record.get("reason") or ""), source)
+                elif status == "error":
+                    new = error_record(headword, digest, f"alias target {alias_target(entry)!r} has no line yet")
+                else:
+                    continue  # target not answered yet; try again on the next pass
+            if records.get(identity) != new:
+                records[identity] = new
+                changed += 1
+                progress = True
+        if not progress:
+            break
+    return changed
+
+
+# --------------------------------------------------------------------------- publication
+
+def published_notes(cache: dict) -> dict:
+    """The publication form of the notes: model, prompt version, and one record per entry.
+
+    Only answered entries are published; an error means the run is incomplete
+    and raises here rather than shipping a gap.
+    """
+    cache = read_cache(cache)
+    entries: dict = {}
+    for identity in sorted(cache["entries"]):
+        record = cache["entries"][identity]
+        status = record.get("status")
+        if status == "ok":
+            entries[identity] = {"status": "ok", "line": record["line"]}
+        elif status == INHERITED:
+            entries[identity] = {"status": INHERITED, "line": record["line"],
+                                 "inheritedFrom": record["inheritedFrom"]}
+        elif status == "skipped":
+            item = {"status": "skipped", "reason": record.get("reason", "")}
+            if record.get("inheritedFrom"):
+                item["inheritedFrom"] = record["inheritedFrom"]
+            entries[identity] = item
+        else:
+            raise ValueError(f"usage note {identity} has no answer ({status!r})")
+    return {"model": cache["model"], "promptVersion": PROMPT_VERSION, "entries": entries}
+
+
+def read_published(data: object, origin: str = "published usage notes") -> dict:
+    """A published notes file back in cache form, so it can be re-emitted byte for byte.
+
+    `publish_snapshot.py` uses this on a fresh clone, where the local cache
+    (`data/usage-notes/usage.json`, not committed) is absent: the committed
+    publication file is the only copy of the notes, and `published_bytes` of
+    what this returns must equal the file it read.
+    """
+    if not isinstance(data, dict):
+        raise ValueError(f"{origin} is not an object")
+    if data.get("promptVersion") != PROMPT_VERSION:
+        raise ValueError(f"{origin} has a different prompt version")
+    entries = data.get("entries")
+    if not isinstance(entries, dict):
+        raise ValueError(f"{origin} entries are not an object")
+    records: dict = {}
+    for identity, item in entries.items():
+        if not isinstance(item, dict):
+            raise ValueError(f"{origin} record {identity} is not an object")
+        status = item.get("status")
+        if status == "ok":
+            records[identity] = {"status": "ok", "line": item.get("line")}
+        elif status == INHERITED:
+            records[identity] = {"status": INHERITED, "line": item.get("line"),
+                                 "inheritedFrom": item.get("inheritedFrom")}
+        elif status == "skipped":
+            records[identity] = {"status": "skipped", "reason": item.get("reason", ""),
+                                 **({"inheritedFrom": item["inheritedFrom"]}
+                                    if item.get("inheritedFrom") else {})}
+        else:
+            raise ValueError(f"{origin} record {identity} has an unknown status {status!r}")
+    return {"model": data.get("model", MODEL), "promptVersion": PROMPT_VERSION,
+            "usage": {"calls": 0, "promptTokens": 0, "completionTokens": 0, "totalTokens": 0},
+            "entries": records}
+
+
+def load_published(path: pathlib.Path) -> dict:
+    """The published notes file at `path`, in the form `line_for` reads."""
+    import gzip as _gzip
+
+    raw = path.read_bytes()
+    data = json.loads(_gzip.decompress(raw) if path.suffix == ".gz" else raw)
+    return read_published(data, str(path))
+
+
+def attach_lines(corpus: dict, notes: dict) -> dict:
+    """Copy each entry's line onto the entry as `usageLine`, in place.
+
+    The line is keyed by entry identity, which is built from the headword and
+    its source rows, so it survives translation and reaches the English edition
+    unchanged. An entry the model skipped gets no key at all, so nothing is
+    rendered for it.
+    """
+    entries = (notes or {}).get("entries") or {}
+    for entry in corpus["entries"]:
+        line = line_for(entries, entry_identity(entry))
+        if line:
+            entry["usageLine"] = line
+    return corpus
+
+
+def published_bytes(cache: dict) -> bytes:
+    """Reproducible gzip bytes: sorted keys, no whitespace, fixed mtime.
+
+    Same framing as the translations snapshot in `scripts/publish_snapshot.py`,
+    so the same notes always compress to the same bytes and digest.
+    """
+    text = json.dumps(published_notes(cache), ensure_ascii=False, sort_keys=True,
+                      separators=(",", ":")) + "\n"
+    return gzip.compress(text.encode("utf-8"), mtime=0)
+
+
+def write_published(path: pathlib.Path, cache: dict) -> tuple[str, int]:
+    """Write the compressed notes atomically. Returns (sha256 hex, byte count)."""
+    raw = published_bytes(cache)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_bytes(raw)
+    temporary.replace(path)
+    return hashlib.sha256(raw).hexdigest(), len(raw)

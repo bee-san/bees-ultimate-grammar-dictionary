@@ -278,6 +278,30 @@ STYLES_CSS = """\
   padding: 0.1em 0.55em;
 }
 
+/* ------------------------------------------------------------- usage line */
+/* The DeepSeek-written usage line sits above the gloss: the very first thing a
+   reader sees. It is a different voice from the sources below, so it gets its
+   own quiet surface and a left rule rather than being blended into the meaning.
+   Every colour is a theme token, so it is legible in light, dark and
+   forced-colors alike (in forced-colors the rule becomes CanvasText and the
+   fill drops to Canvas). The credit is a small mark at the end of the line,
+   not a second block competing with the sentence. */
+[data-sc-usage-line] {
+  margin-bottom: var(--bugd-space-para);
+  padding: 0.35em 0.6em;
+  border-left: 3px solid var(--bugd-control-edge);
+  border-radius: 0 var(--bugd-radius) var(--bugd-radius) 0;
+  background: var(--bugd-example-well);
+  font-size: 0.95em;
+  line-height: 1.5;
+  color: var(--text-color, inherit);
+  overflow-wrap: anywhere;
+}
+[data-sc-usage-credit] {
+  font-size: 0.8em;
+  color: var(--bugd-quiet);
+}
+
 /* --------------------------------------------------------------- details */
 /* Progressive disclosure. Summaries are the only interactive affordance on the
    card, so they get a real hit area, a visible focus ring, and an explicitly

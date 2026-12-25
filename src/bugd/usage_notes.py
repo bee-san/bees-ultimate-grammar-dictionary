@@ -29,10 +29,18 @@ import re
 
 #: The only model that writes usage lines.
 MODEL = "deepseek-v4.1-flash"
+#: The name readers see, credited beside every line.
+MODEL_NAME = "DeepSeek"
+#: The discreet mark that tells a reader the line is AI-written, not a source's.
+CREDIT = f"AI-written by {MODEL_NAME}"
+#: The archive-level credit, beside the sources and the translators in index.json.
+ATTRIBUTION = f"Usage lines: {CREDIT} ({MODEL})."
 #: OpenAI-compatible chat-completions endpoint.
 API_BASE = "https://inference.compute.cheap/v1"
 #: Part of every cache record, so a prompt change redoes every entry.
 PROMPT_VERSION = 3
+#: The compressed publication file `make publish-data` pins in the manifest.
+FILE_NAME = "usage-notes.json.gz"
 
 MAX_LINE_CHARS = 120
 MIN_LINE_CHARS = 15
@@ -559,6 +567,67 @@ def published_notes(cache: dict) -> dict:
         else:
             raise ValueError(f"usage note {identity} has no answer ({status!r})")
     return {"model": cache["model"], "promptVersion": PROMPT_VERSION, "entries": entries}
+
+
+def read_published(data: object, origin: str = "published usage notes") -> dict:
+    """A published notes file back in cache form, so it can be re-emitted byte for byte.
+
+    `publish_snapshot.py` uses this on a fresh clone, where the local cache
+    (`data/usage-notes/usage.json`, not committed) is absent: the committed
+    publication file is the only copy of the notes, and `published_bytes` of
+    what this returns must equal the file it read.
+    """
+    if not isinstance(data, dict):
+        raise ValueError(f"{origin} is not an object")
+    if data.get("promptVersion") != PROMPT_VERSION:
+        raise ValueError(f"{origin} has a different prompt version")
+    entries = data.get("entries")
+    if not isinstance(entries, dict):
+        raise ValueError(f"{origin} entries are not an object")
+    records: dict = {}
+    for identity, item in entries.items():
+        if not isinstance(item, dict):
+            raise ValueError(f"{origin} record {identity} is not an object")
+        status = item.get("status")
+        if status == "ok":
+            records[identity] = {"status": "ok", "line": item.get("line")}
+        elif status == INHERITED:
+            records[identity] = {"status": INHERITED, "line": item.get("line"),
+                                 "inheritedFrom": item.get("inheritedFrom")}
+        elif status == "skipped":
+            records[identity] = {"status": "skipped", "reason": item.get("reason", ""),
+                                 **({"inheritedFrom": item["inheritedFrom"]}
+                                    if item.get("inheritedFrom") else {})}
+        else:
+            raise ValueError(f"{origin} record {identity} has an unknown status {status!r}")
+    return {"model": data.get("model", MODEL), "promptVersion": PROMPT_VERSION,
+            "usage": {"calls": 0, "promptTokens": 0, "completionTokens": 0, "totalTokens": 0},
+            "entries": records}
+
+
+def load_published(path: pathlib.Path) -> dict:
+    """The published notes file at `path`, in the form `line_for` reads."""
+    import gzip as _gzip
+
+    raw = path.read_bytes()
+    data = json.loads(_gzip.decompress(raw) if path.suffix == ".gz" else raw)
+    return read_published(data, str(path))
+
+
+def attach_lines(corpus: dict, notes: dict) -> dict:
+    """Copy each entry's line onto the entry as `usageLine`, in place.
+
+    The line is keyed by entry identity, which is built from the headword and
+    its source rows, so it survives translation and reaches the English edition
+    unchanged. An entry the model skipped gets no key at all, so nothing is
+    rendered for it.
+    """
+    entries = (notes or {}).get("entries") or {}
+    for entry in corpus["entries"]:
+        line = line_for(entries, entry_identity(entry))
+        if line:
+            entry["usageLine"] = line
+    return corpus
 
 
 def published_bytes(cache: dict) -> bytes:

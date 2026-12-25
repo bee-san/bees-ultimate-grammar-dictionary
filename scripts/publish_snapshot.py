@@ -20,7 +20,7 @@ import hashlib
 import json
 import pathlib
 
-from bugd import illustrations, unify
+from bugd import illustrations, unify, usage_notes
 from bugd.english import cache_to_json, collect_requests, english_corpus, load_translation_cache
 from bugd.headword_readings import CATALOG as READING_CATALOG, apply_catalog, load_catalog as load_reading_catalog
 from bugd.imabi_lookup import DEFAULT_CATALOG, apply_lookups, load_catalog, restore_lessons
@@ -43,6 +43,8 @@ def main() -> int:
     parser.add_argument("--corpus", type=pathlib.Path, default=pathlib.Path("data/merged/corpus.json"),
                         help="merged corpus, read for its source labels")
     parser.add_argument("--translations", type=pathlib.Path, default=pathlib.Path("data/translations/en.json"))
+    parser.add_argument("--usage-notes", type=pathlib.Path, default=pathlib.Path("data/usage-notes/usage.json"),
+                        help="local DeepSeek usage-line cache; the committed snapshot's notes are used when absent")
     parser.add_argument("--output", type=pathlib.Path, default=pathlib.Path("website/data"))
     parser.add_argument("--revision", help="new snapshot revision (default: keep the current one)")
     args = parser.parse_args()
@@ -68,6 +70,20 @@ def main() -> int:
     cache = cache_to_json({"promptVersion": cache["promptVersion"],
                            "translations": {key: cache["translations"][key] for key in requests},
                            "models": {key: cache["models"][key] for key in requests}})
+    # Usage lines: the local DeepSeek cache when there is one, else the notes the
+    # snapshot already ships, re-emitted so a fresh clone reproduces the same
+    # bytes and digest. Every entry must have an answer (a line or a skip).
+    notes = usage_notes.load_cache(args.usage_notes)
+    if not notes["entries"]:
+        committed = args.output / usage_notes.FILE_NAME
+        if not committed.is_file():
+            raise ValueError("No usage notes to publish: run `make usage-notes` first")
+        notes = usage_notes.load_published(committed)
+    identities = {usage_notes.entry_identity(entry) for entry in indexed["entries"]}
+    unanswered = identities - set(notes["entries"])
+    if unanswered:
+        raise ValueError(f"Usage notes are missing {len(unanswered)} entries; run `make usage-notes`")
+    notes["entries"] = {identity: notes["entries"][identity] for identity in sorted(identities)}
 
     args.output.mkdir(parents=True, exist_ok=True)
     manifest = {"revision": args.revision, "models": english["translationModels"], "sources": sorted(corpus["sourceLabels"]),
@@ -76,6 +92,9 @@ def main() -> int:
         raw = gzip.compress((json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode(), mtime=0)
         (args.output / name).write_bytes(raw)
         manifest["files"][name] = {"sha256": hashlib.sha256(raw).hexdigest(), "byteCount": len(raw)}
+    raw = usage_notes.published_bytes(notes)
+    (args.output / usage_notes.FILE_NAME).write_bytes(raw)
+    manifest["files"][usage_notes.FILE_NAME] = {"sha256": hashlib.sha256(raw).hexdigest(), "byteCount": len(raw)}
     for path in (DEFAULT_CATALOG, DEFAULT_OVERRIDES, DEFAULT_CATALOG.with_name("published-headwords.json"),
                  READING_CATALOG):
         raw = path.read_bytes()

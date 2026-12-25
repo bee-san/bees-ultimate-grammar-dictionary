@@ -1,5 +1,5 @@
 {
-  "revision": "2026.12.24",
+  "revision": "2026.12.25",
   "sources": [
     "aiueo",
     "all_about_particles",
@@ -61,23 +61,23 @@
   },
   "assets": {
     "bees-ultimate-grammar-dictionary.zip": {
-      "sha256": "ba4c3263133742557ab3ee6c2d16ed3396dd31e62c87e7f9ae614e33ea3da2e8",
-      "byteCount": 35548808
+      "sha256": "340e8c679f66c10fe2c59bf551e9f135fa45e886936f8bad6ee8e12bf61ff3ab",
+      "byteCount": 35933618
     },
     "bees-ultimate-grammar-dictionary-en.zip": {
-      "sha256": "cb66876e674fcb7df1af00657150739dc91f548b0031cc33c131e7deb8fa251e",
-      "byteCount": 36920026
+      "sha256": "e6604b99bf0a76c242f5585c6bee94491f626c3e6803015724e69a00599f0588",
+      "byteCount": 37291807
     },
     "index.json": {
-      "sha256": "0f61bca2bace88246466ed6ac08261be83cf5c8f11d190b920dbc877dd6c0d38",
-      "byteCount": 1318
+      "sha256": "35197e877e36d04f5a73e6c56f6d1d8742fd40809e969c771bcaf410a8a36c2e",
+      "byteCount": 1377
     },
     "index.en.json": {
-      "sha256": "0736427b841d497f26ec85cc00b8b53c17f73cfefe4a2b60a0324e79c16f71d4",
-      "byteCount": 1439
+      "sha256": "28c1274b68913fb42a7dfb9e8c4545969f9d05e9d163d260562a857c1292b478",
+      "byteCount": 1498
     },
     "SHA256SUMS": {
-      "sha256": "462c8f1aba70a92a678ab617a67a80cb8fdf56e3a8d9245efc60d797e85ff2b3",
+      "sha256": "af2164ba1e07a021e8853ac0e1eb02a45663bd5f3d7e301a799f4132e7e5124a",
       "byteCount": 209
     }
   }

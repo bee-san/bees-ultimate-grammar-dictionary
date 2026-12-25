@@ -78,8 +78,8 @@ have neither source text nor a target, stay without a line
 (`no-source-text`). `--publish website/data/usage-notes.json.gz` writes the
 publication file: the model, the prompt version and one record per entry
 (`ok` with its line, `inherited` with its line and source, or `skipped` with
-its reason), sorted and gzipped with a fixed mtime so the same notes always
-produce the same bytes and digest. It refuses to write while any entry is
+its reason), sorted and gzipped with a fixed mtime and OS byte so the same notes
+always produce the same bytes and digest on any Python or zlib. It refuses to write while any entry is
 still an error. `--reask file.json` (an object of entry identity to problem
 text) drops those stored answers and asks DeepSeek again with the problem as
 feedback, so a weak line is rewritten by the model, never by hand.
@@ -243,4 +243,6 @@ the release workflow then fails on the digest check. Review the
 output, run `make verify-release` and `make verify-popup`, and commit all changed inputs with notes at
 `docs/releases/v<revision>.md`. A push of the revised snapshot to `main` triggers
 the release workflow, which builds and verifies before uploading both ZIPs,
-both indexes and `SHA256SUMS`. A workflow dispatch can retry a failed release.
+both indexes and `SHA256SUMS`. A workflow dispatch can retry a failed release:
+`gh workflow run release.yml --ref main` (the workflow also runs on any push to
+`main` that changes `website/data/manifest.json` or `.github/workflows/release.yml`).

@@ -15,12 +15,11 @@ v2) into `illustrations/` and pinned by `illustrations.json` (see
 from __future__ import annotations
 
 import argparse
-import gzip
 import hashlib
 import json
 import pathlib
 
-from bugd import illustrations, unify, usage_notes
+from bugd import illustrations, reproducible, unify, usage_notes
 from bugd.english import cache_to_json, collect_requests, english_corpus, load_translation_cache
 from bugd.headword_readings import CATALOG as READING_CATALOG, apply_catalog, load_catalog as load_reading_catalog
 from bugd.imabi_lookup import DEFAULT_CATALOG, apply_lookups, load_catalog, restore_lessons
@@ -89,7 +88,12 @@ def main() -> int:
     manifest = {"revision": args.revision, "models": english["translationModels"], "sources": sorted(corpus["sourceLabels"]),
                 "entries": len(indexed["entries"]), "translations": len(cache["translations"]), "files": {}}
     for name, data in (("corpus.json.gz", corpus), ("translations.en.json.gz", cache)):
-        raw = gzip.compress((json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode(), mtime=0)
+        # Pin the OS byte the committed files carry (3, Unix) so a rebuild on
+        # any zlib writes the same bytes and the manifest digests stay stable.
+        raw = reproducible.gzip_bytes(
+            (json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode(),
+            os_byte=reproducible.GZIP_OS_UNIX,
+        )
         (args.output / name).write_bytes(raw)
         manifest["files"][name] = {"sha256": hashlib.sha256(raw).hexdigest(), "byteCount": len(raw)}
     raw = usage_notes.published_bytes(notes)

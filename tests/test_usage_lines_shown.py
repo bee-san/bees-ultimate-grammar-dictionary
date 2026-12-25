@@ -177,6 +177,22 @@ def test_the_published_notes_re_emit_the_same_bytes():
     assert notes.published_bytes(cache) == raw
 
 
+def test_the_published_notes_pin_the_gzip_os_byte(monkeypatch):
+    """A zlib that writes OS byte 3, as the release runner's does, gives the same bytes."""
+    raw = (SNAPSHOT / notes.FILE_NAME).read_bytes()
+    cache = notes.read_published(json.loads(gzip.decompress(raw)), str(SNAPSHOT / notes.FILE_NAME))
+    real = gzip.compress
+
+    def unix_os_byte(data, *args, **kwargs):
+        out = bytearray(real(data, *args, **kwargs))
+        out[9] = 0x03
+        return bytes(out)
+
+    monkeypatch.setattr(gzip, "compress", unix_os_byte)
+    assert notes.published_bytes(cache) == raw
+    assert raw[9] == 0xFF
+
+
 # --------------------------------------------------------------------------- the stylesheet
 
 def test_the_stylesheet_styles_the_usage_line_from_theme_tokens():

@@ -21,11 +21,12 @@ their own and inherit the line of the entry they redirect to.
 from __future__ import annotations
 
 import collections
-import gzip
 import hashlib
 import json
 import pathlib
 import re
+
+from . import reproducible
 
 #: The only model that writes usage lines.
 MODEL = "deepseek-v4.1-flash"
@@ -631,14 +632,15 @@ def attach_lines(corpus: dict, notes: dict) -> dict:
 
 
 def published_bytes(cache: dict) -> bytes:
-    """Reproducible gzip bytes: sorted keys, no whitespace, fixed mtime.
+    """Reproducible gzip bytes: sorted keys, no whitespace, fixed mtime and OS byte.
 
-    Same framing as the translations snapshot in `scripts/publish_snapshot.py`,
-    so the same notes always compress to the same bytes and digest.
+    The OS byte is pinned to 255 (unknown) rather than left to the linked zlib,
+    which writes 3 on some Pythons and 255 on others; the committed file carries
+    255, so the same notes always compress to the same bytes and digest.
     """
     text = json.dumps(published_notes(cache), ensure_ascii=False, sort_keys=True,
                       separators=(",", ":")) + "\n"
-    return gzip.compress(text.encode("utf-8"), mtime=0)
+    return reproducible.gzip_bytes(text.encode("utf-8"))
 
 
 def write_published(path: pathlib.Path, cache: dict) -> tuple[str, int]:

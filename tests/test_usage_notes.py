@@ -14,6 +14,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 
 import generate_usage_notes as generator  # noqa: E402
 
+from bugd import reproducible  # noqa: E402
 from bugd import usage_notes as notes  # noqa: E402
 
 
@@ -564,6 +565,7 @@ def test_published_notes_are_reproducible_and_carry_the_model_and_prompt_version
     second = notes.published_bytes(json.loads(json.dumps(cache)))
     assert first == second
     assert first[4:8] == b"\x00\x00\x00\x00"  # fixed gzip mtime
+    assert first[9] == 0xFF  # fixed gzip OS byte, whatever zlib writes
     data = json.loads(gzip.decompress(first))
     assert data["model"] == notes.MODEL and data["promptVersion"] == notes.PROMPT_VERSION
     assert list(data["entries"]) == ["a", "b", "c"]
@@ -578,6 +580,24 @@ def test_publishing_refuses_an_unfinished_cache(tmp_path):
     with pytest.raises(ValueError, match="no answer"):
         notes.write_published(tmp_path / "usage-notes.json.gz", cache)
     assert not (tmp_path / "usage-notes.json.gz").exists()
+
+
+def test_gzip_bytes_pins_the_os_byte():
+    """The same content gives the same bytes whatever OS byte the linked zlib writes."""
+    raw = reproducible.gzip_bytes(b"hello")
+    assert raw[9] == reproducible.GZIP_OS_UNKNOWN
+    assert gzip.decompress(raw) == b"hello"
+    unix = reproducible.gzip_bytes(b"hello", os_byte=reproducible.GZIP_OS_UNIX)
+    assert unix[9] == reproducible.GZIP_OS_UNIX
+    assert unix[10:] == raw[10:]
+
+
+def test_snapshot_gzip_writers_use_the_pinned_helper():
+    """No snapshot writer leaves the gzip OS byte to the linked zlib."""
+    for relative in ("src/bugd/usage_notes.py", "scripts/publish_snapshot.py"):
+        source = (pathlib.Path(__file__).resolve().parents[1] / relative).read_text()
+        assert "gzip.compress(" not in source, relative
+        assert "reproducible.gzip_bytes(" in source, relative
 
 
 def test_write_published_returns_the_digest_and_size(tmp_path):

@@ -13,6 +13,7 @@ import zipfile
 
 from build_site import read_json, snapshot_editions
 from verify_popup import source_names as rendered_sources
+from bugd import usage_notes
 from bugd.illustrations import DIRECTORY as ILLUSTRATIONS_DIR, illustration_keys
 from bugd.imabi_lookup import load_catalog
 from bugd.package import referenced_media
@@ -28,6 +29,13 @@ from bugd.website import source_label
 def verify(snapshot: pathlib.Path, output: pathlib.Path, *, write_lock: bool = False) -> dict:
     editions = snapshot_editions(snapshot)
     corpus, revision = editions["corpus"], editions["revision"]
+    usage_notes.attach_lines(corpus, editions["usageNotes"])
+    # One page per written form: where two entries share an expression, the
+    # page carries the first entry's line, exactly as `bugd.website` groups them.
+    page_lines: dict[str, str] = {}
+    for entry in corpus["entries"]:
+        if entry.get("usageLine") and entry["expression"] not in page_lines:
+            page_lines[entry["expression"]] = entry["usageLine"]
     lookups = load_catalog(snapshot / "imabi-lookups.json")
     lookup_terms = {form for lesson in lookups.values() for form in lesson["expressions"]}
     old_expressions = {entry["expression"] for entry in read_json(snapshot / "corpus.json.gz")["entries"]}
@@ -91,9 +99,9 @@ def verify(snapshot: pathlib.Path, output: pathlib.Path, *, write_lock: bool = F
                 updater = snapshot.parents[1] / "dist/index.json"
                 if json.loads(updater.read_text()) != index:
                     raise ValueError("Committed original update index differs from the release")
-            for name in archive.namelist():
-                if not re.fullmatch(r"term_bank_\d+\.json", name):
-                    continue
+            row_index = 0
+            for name in sorted((n for n in archive.namelist() if re.fullmatch(r"term_bank_\d+\.json", n)),
+                               key=lambda n: int(n.split("_")[-1].split(".")[0])):
                 for row in json.loads(archive.read(name)):
                     image_paths.update(referenced_media(row[5]))
                     expressions.add(row[0])
@@ -103,11 +111,34 @@ def verify(snapshot: pathlib.Path, output: pathlib.Path, *, write_lock: bool = F
                     footer = row[5][0]["content"]["content"][-1]["content"]
                     if footer.get("href") != grammar_url(row[0], english=english):
                         raise ValueError(f"Wrong article link: {filename} {row[0]}")
+                    # The DeepSeek usage line is the card's first element, above
+                    # the compact block; an entry without one starts with the
+                    # compact block and shows no usage box at all.
+                    entry = corpus["entries"][row_index]
+                    if entry["expression"] != row[0]:
+                        raise ValueError(f"Term-bank order differs from the corpus: {filename} row {row_index}")
+                    kids = row[5][0]["content"]["content"]
+                    line = entry.get("usageLine")
+                    if line:
+                        if kids[0].get("data") != {"usageLine": ""} or kids[0]["content"][0]["content"] != line:
+                            raise ValueError(f"Usage line is not the first element of the card: {filename} {row[0]}")
+                        if kids[0]["content"][-1]["content"] != usage_notes.CREDIT:
+                            raise ValueError(f"Usage line carries no credit: {filename} {row[0]}")
+                    elif kids[0].get("data") != {"compact": ""}:
+                        raise ValueError(f"Card without a usage line does not open with the compact block: {filename} {row[0]}")
+                    row_index += 1
                     article = output / grammar_path(row[0], english=english) / "index.html"
                     heading = f'<h1 lang="ja">{html.escape(row[0])}</h1>'
                     page = article.read_text() if article.is_file() else ""
                     if heading not in page:
                         raise ValueError(f"Missing article or wrong heading: {filename} {row[0]}")
+                    if line:
+                        if 'class="usage-line"' not in page:
+                            raise ValueError(f"Article does not show the usage line: {filename} {row[0]}")
+                        if page.index('class="usage-line"') > page.index('class="entry-meaning"'):
+                            raise ValueError(f"Usage line is not above the meaning: {filename} {row[0]}")
+                    elif row[0] not in page_lines and 'class="usage-line"' in page:
+                        raise ValueError(f"Article shows a usage line for an entry without one: {filename} {row[0]}")
                     article_rows[row[0]] = {html.unescape(uid) for uid in re.findall(r'data-source-row="([^"]+)"', page)}
                     count += 1
             packed_pictures[filename] = verify_packed_illustrations(archive, image_paths, editions["illustrations"], filename)

@@ -30,6 +30,13 @@ translated by a language model and labelled as translations, each credited to th
 model that made it: **Claude Haiku 5.5** for new text, **GPT-6 Luna** for text translated
 before Luna was retired. Source-authored English is retained. The English website includes the original source text for reference.
 
+Every entry opens with one short line saying when the grammar point is really
+used and what nuance it carries. The lines are AI-written by **DeepSeek**
+(`deepseek-v4.1-flash`) from that entry's own source excerpts, in both editions,
+and are marked `AI-written by DeepSeek` so they are never mistaken for a source's
+words. Entries that are not a grammar point, or whose sources support no nuance
+claim, show no line.
+
 ## What's included
 
 Every grammar point shows a compact card with progressive disclosure — click to expand per-source details, extra examples, and provenance.

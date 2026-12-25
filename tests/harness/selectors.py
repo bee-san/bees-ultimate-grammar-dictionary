@@ -107,6 +107,13 @@ LISTED_ONLY = "[data-sc-listed-only]"
 #: block renders (a sparse entry may render neither).
 ABOVE_FOLD_ROWS = (GLOSS, METAROW)
 
+#: The DeepSeek-written usage line: the card's very first element, above the
+#: compact block, with its discreet `AI-written by DeepSeek` credit. An entry
+#: the model skipped renders none of these (see `bugd.usage_notes`).
+USAGE_LINE = "[data-sc-usage-line]"
+USAGE_TEXT = "[data-sc-usage-text]"
+USAGE_CREDIT = "[data-sc-usage-credit]"
+
 #: The dataset keys the compact (above-fold) block is allowed to carry as direct
 #: children, as `element.dataset` reports them (camelCase, sans the `data-sc-`
 #: attribute prefix). Nothing else may appear above the fold.

@@ -18,3 +18,8 @@
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
 @media(forced-colors:active){.primary,.level-filters button.active{border:1px solid ButtonText}.grammar-card{border:1px solid CanvasText}.level{border-color:CanvasText}}
 @media print{.site-header,.site-footer,.entry-sidebar,.back-link{display:none}.entry-layout{display:block}.wrap{width:100%}.source-section{break-inside:avoid}.original{display:block}}
+.usage-line{max-width:830px;margin:0 0 20px;padding:14px 18px;background:var(--white);border:1px solid var(--line);border-left:3px solid var(--green);border-radius:0 4px 4px 0}
+.usage-line p{margin:0}
+.usage-line .usage-text{font-size:15px;line-height:1.7;color:var(--ink)}
+.usage-line .usage-credit{margin-top:6px;font-size:10px;color:var(--muted)}
+@media(forced-colors:active){.usage-line{border:1px solid CanvasText}}

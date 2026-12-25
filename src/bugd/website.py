@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 
 from .english import credit, english_corpus, translation_models
 from .repeats import fold
+from . import usage_notes
 from .illustrations import (
     DIRECTORY as ILLUSTRATIONS_DIR, figure_caption, figure_groups, is_illustration_only,
 )
@@ -105,6 +106,10 @@ def grouped_entries(corpus: dict) -> dict[str, dict]:
         group["contributions"].extend(entry["contributions"])
         if entry.get("seeAlso"):
             group["seeAlso"] = list(dict.fromkeys([*group.get("seeAlso", []), *entry["seeAlso"]]))
+        # One page per written form; where two entries share it, the first
+        # entry's line is the page's line, in corpus order, so it is stable.
+        if entry.get("usageLine") and not group.get("usageLine"):
+            group["usageLine"] = entry["usageLine"]
     # A dictionary alias should open the full explanation in one click, too.
     # Expand its already-resolved targets while keeping the requested spelling
     # as the page heading and address. The source corpus stays untouched.
@@ -467,6 +472,21 @@ def also_filed(repeat: dict, shown: dict) -> str:
             f'This source also files this text under <span lang="ja">{escape(spelling)}</span>.{upstream}</p>')
 
 
+def usage_line_html(line: object) -> str:
+    """The DeepSeek-written usage line, at the top of an article.
+
+    The same voice and the same credit as the dictionary card: one plain
+    English sentence, then a discreet mark that it is AI-written, so a reader
+    can tell it apart from the sources' text below. An entry the model skipped
+    renders nothing at all.
+    """
+    text = " ".join(str(line or "").split())
+    if not text:
+        return ""
+    return (f'<div class="usage-line" lang="en"><p class="usage-text">{escape(text)}</p>'
+            f'<p class="usage-credit">{escape(usage_notes.CREDIT)}</p></div>')
+
+
 def point_page(entry: dict, labels: dict, original: dict, *, english: bool, figures: dict | None = None,
                translators: str = "") -> str:
     root = "../../../" if english else "../../"
@@ -539,7 +559,7 @@ def point_page(entry: dict, labels: dict, original: dict, *, english: bool, figu
                          for target in entry.get('seeAlso', ()))
     body = f'''<div class="entry-wrap wrap"><a class="back-link" href="{home}#library">← Back to the library</a><div class="entry-intro"><div class="eyebrow">A CLOSER LOOK</div>
 <h1 lang="ja">{escape(entry['expression'])}</h1>{f'<p class="entry-reading" lang="ja">{escape(record["reading"])}</p>' if record['reading'] else ''}
-<p class="entry-meaning">{escape(record['summary'])}</p><div class="entry-meta">{badges}<span>{len(points_by_source)} {'source perspective' if len(points_by_source) == 1 else 'source perspectives'}</span>{'<span class="translation-badge">English edition</span>' if english else ''}</div>
+{usage_line_html(entry.get('usageLine'))}<p class="entry-meaning">{escape(record['summary'])}</p><div class="entry-meta">{badges}<span>{len(points_by_source)} {'source perspective' if len(points_by_source) == 1 else 'source perspectives'}</span>{'<span class="translation-badge">English edition</span>' if english else ''}</div>
 {f'<p class="variants">Also found as <span lang="ja">{escape(variants)}</span></p>' if variants else ''}{f'<p class="see-also">See also {see_also}</p>' if see_also else ''}</div>
 <div class="entry-layout"><article class="entry-content">{''.join(sections)}</article><aside class="entry-sidebar"><div class="toc"><span class="eyebrow">IN THIS ENTRY</span>{''.join(toc)}<div class="toc-note">One grammar point, different perspectives. Each explanation keeps its own source.</div>
 <button type="button" id="furigana-toggle" aria-pressed="false">Hide furigana</button></div></aside></div></div>'''

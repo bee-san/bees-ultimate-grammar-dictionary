@@ -153,3 +153,34 @@ def test_no_jlpt_entry_renders_no_badge(renderer, card, entry, styles_css):
         f"{rendered.count(sel.JLPT)} JLPT badge(s) rendered for an entry with no "
         "source-assigned level"
     )
+
+
+def test_usage_line_is_the_first_thing_above_the_fold(renderer, card, styles_css):
+    """The DeepSeek usage line renders above the compact block, unopened.
+
+    Measured on the real Yomitan renderer: the line's box sits above the gloss
+    and the first disclosure, and it is visible with every `details` closed.
+    """
+    rendered = renderer.render(card("ruby_furigana"), styles_css=styles_css)
+    assert rendered.exists(sel.USAGE_LINE), "fixture 'ruby_furigana' rendered no usage line"
+    assert rendered.is_visible(sel.USAGE_LINE), "the usage line is not visible without expanding"
+    line = rendered.box(sel.USAGE_LINE)
+    fold = rendered.box(sel.ABOVE_FOLD)
+    first_summary = rendered.box(sel.SUMMARY)
+    assert line.bottom <= fold.y + 0.5, (
+        f"usage line bottom={line.bottom}px is not above the compact block at y={fold.y}px"
+    )
+    assert line.bottom <= first_summary.y + 0.5, (
+        f"usage line bottom={line.bottom}px overlaps the first disclosure at y={first_summary.y}px"
+    )
+    credit = rendered.text(sel.USAGE_CREDIT)
+    assert credit == "AI-written by DeepSeek", f"credit reads {credit!r}"
+
+
+def test_a_skipped_entry_renders_no_usage_box(renderer, card, entry, styles_css):
+    """An entry the model skipped shows nothing at all: no empty box, no credit."""
+    source = entry("multi_source_rich")
+    assert not source.get("usageLine"), "fixture 'multi_source_rich' now carries a usage line"
+    rendered = renderer.render(card("multi_source_rich"), styles_css=styles_css)
+    assert rendered.count(sel.USAGE_LINE) == 0, "an empty usage box rendered for a skipped entry"
+    assert "AI-written by DeepSeek" not in rendered.text(sel.ROOT)

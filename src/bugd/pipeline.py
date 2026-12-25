@@ -324,6 +324,7 @@ def run_build(
     index_url: str | None = DICTIONARY_INDEX_URL,
     download_url: str | None = DICTIONARY_DOWNLOAD_URL,
     media: dict[str, bytes] | None = None,
+    usage_credit: str | None = None,
 ) -> dict[str, object]:
     """Emit the ONE installable dictionary ZIP from the merged corpus.
 
@@ -355,7 +356,8 @@ def run_build(
         source_labels = {}
 
     revision = revision or datetime.datetime.now(datetime.UTC).strftime("%Y.%m.%d")
-    index = build_index(revision, source_labels=source_labels, index_url=index_url, download_url=download_url)
+    index = build_index(revision, source_labels=source_labels, index_url=index_url, download_url=download_url,
+                        usage_credit=usage_credit)
     members = package_members(
         index=index,
         banks=build_banks(entries),
@@ -535,6 +537,8 @@ def entry_to_json(entry: MergedEntry) -> dict:
     }
     if entry.see_also:
         payload["seeAlso"] = list(entry.see_also)
+    if entry.usage_line:
+        payload["usageLine"] = entry.usage_line
     return payload
 
 
@@ -548,6 +552,7 @@ def entry_from_json(payload: dict) -> MergedEntry:
         lookup=payload.get("lookup", True) is not False,
         reading=payload.get("reading"),
         see_also=tuple(payload.get("seeAlso") or ()),
+        usage_line=payload.get("usageLine"),
     )
 
 

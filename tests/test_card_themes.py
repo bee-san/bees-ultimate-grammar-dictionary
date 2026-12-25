@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import pytest
 from harness import selectors as sel
-from harness.colour import SYSTEM_COLORS, contrast_ratio
+from harness.colour import SYSTEM_COLORS, composite, contrast_ratio, parse_rgb
 from harness.contract import MIN_BODY_CONTRAST, MIN_NONTEXT_CONTRAST
 
 RICH = "multi_source_rich"
@@ -81,6 +81,47 @@ def test_card_text_is_legible(
     assert ratio >= MIN_BODY_CONTRAST, (
         f"{label}: {role} is illegible -- colour {colour} on {background} is "
         f"contrast {ratio:.2f}, below the {MIN_BODY_CONTRAST} AA minimum"
+    )
+
+
+@pytest.mark.parametrize(
+    "theme,os_scheme,label",
+    [
+        ("light", "light", "light theme, light OS"),
+        ("dark", "dark", "Yomitan dark theme, dark OS"),
+        ("dark", "light", "Yomitan dark theme, light OS"),
+    ],
+)
+def test_usage_line_is_legible_in_every_theme(renderer, card, styles_css, theme, os_scheme, label):
+    """The DeepSeek usage line and its credit stay readable in light and dark.
+
+    The line sits on its own quiet fill, so contrast is measured against that
+    fill composited over the card's backdrop -- the surface the reader actually
+    sees -- not against the bare card. The credit is a smaller, quieter mark,
+    but it must still clear AA: it is the only thing that tells a reader the
+    sentence is AI-written rather than a source's words.
+    """
+    rendered = renderer.render(
+        card("ruby_furigana"), styles_css=styles_css, theme=theme, os_scheme=os_scheme
+    )
+    assert rendered.exists(sel.USAGE_LINE), "fixture 'ruby_furigana' rendered no usage line"
+    card_background = _background(rendered)
+    fill = rendered.computed(sel.USAGE_LINE, "background-color")
+    backdrop = composite(fill, card_background) if parse_rgb(fill)[3] < 1.0 else fill
+    ratios = {}
+    for role in (sel.USAGE_TEXT, sel.USAGE_CREDIT):
+        assert rendered.exists(role), f"usage line has no {role} element"
+        colour = rendered.computed(role, "color")
+        ratio = contrast_ratio(colour, backdrop)
+        ratios[role] = ratio
+        assert ratio >= MIN_BODY_CONTRAST, (
+            f"{label}: {role} is illegible -- colour {colour} on {backdrop} is "
+            f"contrast {ratio:.2f}, below the {MIN_BODY_CONTRAST} AA minimum"
+        )
+    assert ratios[sel.USAGE_CREDIT] < ratios[sel.USAGE_TEXT], (
+        f"{label}: the credit ({ratios[sel.USAGE_CREDIT]:.2f}) is not quieter than "
+        f"the line it credits ({ratios[sel.USAGE_TEXT]:.2f}); the mark should be "
+        "discreet, not a second headline"
     )
 
 

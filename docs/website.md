@@ -18,8 +18,8 @@ make site
 python3 -m http.server 8000 --directory build/site
 ```
 
-`website/data/manifest.json` pins the compressed corpus, translation cache and
-IMABI lookup catalog by
+`website/data/manifest.json` pins the compressed corpus, translation cache,
+DeepSeek usage lines and IMABI lookup catalog by
 SHA-256 and byte count. `scripts/build_site.py` checks those digests, refuses an
 empty corpus or incomplete translation cache, generates both sites, and builds
 and schema-validates both downloadable Yomitan ZIPs. Source content is attributed
@@ -46,8 +46,8 @@ model in CI. Enable GitHub Pages with **GitHub Actions** as its source. Pushes t
    neighbour), and the answering model before caching the result. Re-running resumes by content hash, and
    text the committed snapshot already translates is never sent again.
 4. Run `make publish-data REVISION=YYYY.MM.DD[.N]` to update the compressed
-   publication snapshot. It requires every registered source and every requested
-   English translation.
+   publication snapshot. It requires every registered source, every requested
+   English translation and a usage line (or a recorded skip) for every entry.
 5. Run `make site`, inspect both editions in a browser, then commit the changed
    snapshot, manifests and code. The next Pages deployment rebuilds them.
 
@@ -83,6 +83,18 @@ produce the same bytes and digest. It refuses to write while any entry is
 still an error. `--reask file.json` (an object of entry identity to problem
 text) drops those stored answers and asks DeepSeek again with the problem as
 feedback, so a weak line is rewritten by the model, never by hand.
+
+`make publish-data` pins that file in `manifest.json` and re-emits it, so a
+fresh clone with no local cache reproduces the same bytes. `scripts/build_site.py`
+checks the digest (a notes file that does not match fails the build) and copies
+each line onto its entry as `usageLine`, keyed by entry identity, which is built
+from the headword and its source rows and so survives translation. The line is
+the first element of the card, above the compact block, in both dictionaries,
+and sits under the heading of the matching article on both websites. It is
+labelled `AI-written by DeepSeek` in the card, on the page and in the archive's
+attribution; an entry the model skipped renders nothing at all. `usage-notes.json.gz`
+is not part of `corpus.json.gz`: the corpus stays exactly what the sources
+produce, and the lines are attached at build time.
 
 ## Illustrations
 

@@ -17,7 +17,7 @@ import json
 import pathlib
 import shutil
 
-from bugd import illustrations
+from bugd import illustrations, usage_notes
 from bugd.english import build_english_dictionary
 from bugd.headword_readings import apply_catalog, load_catalog as load_reading_catalog
 from bugd.imabi_lookup import apply_lookups, load_catalog, restore_lessons
@@ -30,6 +30,24 @@ from bugd.site_links import SITE_URL
 def read_json(path: pathlib.Path) -> dict:
     raw = path.read_bytes()
     return json.loads(gzip.decompress(raw) if path.suffix == ".gz" else raw)
+
+
+def verify_files(directory: pathlib.Path, manifest: dict) -> None:
+    """Every file the manifest pins must be present, byte for byte.
+
+    A snapshot whose `usage-notes.json.gz` no longer matches its digest is a
+    different dictionary from the one that was reviewed, so it fails here
+    rather than shipping.
+    """
+    for name, metadata in manifest["files"].items():
+        if pathlib.PurePosixPath(name).name != name:
+            raise ValueError("Unsafe publication snapshot member")
+        path = directory / name
+        if not path.is_file():
+            raise ValueError(f"Publication snapshot is missing {name}")
+        raw = path.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != metadata["sha256"] or len(raw) != metadata["byteCount"]:
+            raise ValueError(f"Publication snapshot digest mismatch: {name}")
 
 
 def project(corpus: dict, directory: pathlib.Path, manifest: dict) -> dict:
@@ -46,14 +64,11 @@ def project(corpus: dict, directory: pathlib.Path, manifest: dict) -> dict:
 
 
 def snapshot_editions(directory: pathlib.Path) -> dict:
-    """Every verified snapshot input: the full and text corpora, translations, pictures."""
+    """Every verified snapshot input: the full and text corpora, translations, usage lines, pictures."""
     manifest = read_json(directory / "manifest.json")
-    for name, metadata in manifest["files"].items():
-        if pathlib.PurePosixPath(name).name != name:
-            raise ValueError("Unsafe publication snapshot member")
-        raw = (directory / name).read_bytes()
-        if hashlib.sha256(raw).hexdigest() != metadata["sha256"] or len(raw) != metadata["byteCount"]:
-            raise ValueError(f"Publication snapshot digest mismatch: {name}")
+    verify_files(directory, manifest)
+    if usage_notes.FILE_NAME not in manifest["files"]:
+        raise ValueError(f"Publication snapshot does not pin {usage_notes.FILE_NAME}")
     base = read_json(directory / "corpus.json.gz")
     corpus = project(base, directory, manifest)
     if set(corpus["sourceLabels"]) != set(manifest["sources"]):
@@ -64,8 +79,9 @@ def snapshot_editions(directory: pathlib.Path) -> dict:
     if illustrations.CATALOG_NAME in manifest["files"]:
         catalog = illustrations.load_catalog(directory)
         illustrations.require_complete(corpus, catalog)
+    notes = usage_notes.load_published(directory / usage_notes.FILE_NAME)
     return {"corpus": corpus, "translations": read_json(directory / "translations.en.json.gz"),
-            "revision": manifest["revision"], "illustrations": catalog,
+            "usageNotes": notes, "revision": manifest["revision"], "illustrations": catalog,
             "illustrationsDir": directory / illustrations.DIRECTORY}
 
 
@@ -84,10 +100,17 @@ def main() -> int:
     parser.add_argument("--original-only", action="store_true", help="build a local original-language preview")
     args = parser.parse_args()
     catalog = pictures = None
+    usage_credit = None
     if args.snapshot:
         editions = snapshot_editions(args.snapshot)
         corpus, translations, revision = editions["corpus"], editions["translations"], editions["revision"]
         catalog, pictures = editions["illustrations"], editions["illustrationsDir"]
+        # Each entry's DeepSeek usage line, keyed by entry identity. It is
+        # attached to the entry itself, so the website, the original dictionary
+        # and the English edition all read the same line from the same place.
+        usage_notes.attach_lines(corpus, editions["usageNotes"])
+        if any(entry.get("usageLine") for entry in corpus["entries"]):
+            usage_credit = usage_notes.ATTRIBUTION
     else:
         corpus, revision = read_json(args.corpus), args.revision
         translations = None if args.original_only else read_json(args.translations)
@@ -106,14 +129,15 @@ def main() -> int:
     result["originalDictionary"] = run_build(merged_dir=merged_dir, build_dir=dictionary_dir,
                                             revision=revision, require_entries=True,
                                             download_url=f"{SITE_URL}/downloads/bees-ultimate-grammar-dictionary.zip",
-                                            media=media)
+                                            media=media, usage_credit=usage_credit)
     downloads = args.output / "downloads"
     downloads.mkdir(exist_ok=True)
     shutil.copy2(result["originalDictionary"]["zipPath"], downloads)
     shutil.copy2(dictionary_dir / "banks" / "index.json", downloads / "index.json")
     if translations is not None:
         result["englishDictionary"] = build_english_dictionary(corpus, translations, dictionary_dir,
-                                                               revision=revision, media=media)
+                                                               revision=revision, media=media,
+                                                               usage_credit=usage_credit)
         shutil.copy2(result["englishDictionary"]["zipPath"], downloads)
         shutil.copy2(dictionary_dir / "index.en.json", downloads)
     sums = ''.join(f'{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n' for path in sorted(downloads.glob('*.zip')))

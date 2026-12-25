@@ -293,7 +293,8 @@ def english_corpus(corpus: dict, cache: dict) -> dict:
 
 
 def build_english_dictionary(corpus: dict, cache: dict, output, *, revision: str,
-                             media: dict[str, bytes] | None = None) -> dict:
+                             media: dict[str, bytes] | None = None,
+                             usage_credit: str | None = None) -> dict:
     """Build and validate a separately installable English Yomitan edition.
 
     `media` holds the pictures the corpus names (see `bugd.illustrations.with_media`).
@@ -312,7 +313,8 @@ def build_english_dictionary(corpus: dict, cache: dict, output, *, revision: str
     filename = "bees-ultimate-grammar-dictionary-en.zip"
     index = build_index(revision, source_labels=labels,
                         index_url=f"{SITE_URL}/downloads/index.en.json",
-                        download_url=f"{SITE_URL}/downloads/{filename}")
+                        download_url=f"{SITE_URL}/downloads/{filename}",
+                        usage_credit=usage_credit)
     index["title"] += " (English)"
     index["url"] = f"{SITE_URL}/en/"
     translators = credit(translated["translationModels"])

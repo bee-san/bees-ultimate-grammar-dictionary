@@ -11,6 +11,12 @@ are kept and stay credited to Luna. Historical
 Kanban audit workers used `global.anthropic.claude-opus-5` through Bedrock; those
 audit settings do not apply to the English translation build.
 
+The usage line at the top of each entry is AI-written by **DeepSeek**
+(`deepseek-v4.1-flash`) from that entry's own source excerpts, and is marked
+`AI-written by DeepSeek` on the card, on the page and in each archive's
+attribution. It is not a source's words and is not edited by hand: a wrong line
+is asked of the model again with the problem as feedback.
+
 ## Rebuilding from this repository
 
 A fresh clone rebuilds the whole dictionary with `make acquire && make all`.

@@ -1,5 +1,5 @@
 {
-  "revision": "2026.12.24",
+  "revision": "2026.12.25",
   "models": [
     "claude-haiku-5-5",
     "gpt-6-luna"
@@ -33,6 +33,10 @@
     "translations.en.json.gz": {
       "sha256": "e695e7d1e76c98aef3afa38791eafe68fa14657f19e1c3382eaf3ab6c55ff6c0",
       "byteCount": 5850923
+    },
+    "usage-notes.json.gz": {
+      "sha256": "0122e258f84413119464a7bbb52b249b47d991722e27cb44eb944506ac26fc6e",
+      "byteCount": 420702
     },
     "imabi-lookups.json": {
       "sha256": "160068f47ecebc3e384e5affee6cc8e97ffab300464f65a2d740e6a1c22b034a",

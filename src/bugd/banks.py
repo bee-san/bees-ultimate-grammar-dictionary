@@ -41,6 +41,7 @@ from .dialects import prose_to_html
 from .english import credit, translation_models
 from .repeats import fold
 from .richtext import html_to_content, html_to_text
+from . import usage_notes
 
 #: Marker attributes for this dictionary's own CSS.
 #:
@@ -2041,6 +2042,34 @@ def _crossreference_block(entry: MergedEntry) -> dict | None:
     return {"tag": "div", "data": {"crossref": ""}, "content": body}
 
 
+def _usage_block(entry: MergedEntry) -> dict | None:
+    """The DeepSeek-written usage line: the first thing a reader sees.
+
+    It sits above the compact block, in its own quiet surface, because it is a
+    different voice from the sources below: one plain English sentence saying
+    when the point is really used and what nuance it carries, written by
+    `bugd.usage_notes.MODEL` from that entry's own excerpts. The credit is a
+    small mark at the end of the line, so a reader can tell it apart from the
+    sources' text without it competing with the sentence.
+
+    An entry the model skipped returns None, so nothing renders for it — no
+    empty box, no placeholder.
+    """
+    line = " ".join(str(entry.usage_line or "").split())
+    if not line:
+        return None
+    return {
+        "tag": "div",
+        "data": {"usageLine": ""},
+        "lang": "en",
+        "content": [
+            _span("usageText", line),
+            " ",
+            _span("usageCredit", usage_notes.CREDIT),
+        ],
+    }
+
+
 def _compact_block(entry: MergedEntry) -> tuple[dict, str]:
     """Above-the-fold block: meaning, then a quiet construction/JLPT row.
 
@@ -2111,7 +2140,8 @@ def build_term_entry(entry: MergedEntry, sequence: int) -> list:
         raise MalformedPayload("term-entry sequence must be a positive integer")
 
     compact, headline = _compact_block(entry)
-    content: list[object] = [compact]
+    usage = _usage_block(entry)
+    content: list[object] = [usage, compact] if usage is not None else [compact]
     see_also = _see_also_block(entry)
     if see_also is not None:
         content.append(see_also)
@@ -2172,6 +2202,7 @@ def build_index(
     index_url: str | None = DICTIONARY_INDEX_URL,
     download_url: str | None = DICTIONARY_DOWNLOAD_URL,
     source_labels: dict[str, str] | None = None,
+    usage_credit: str | None = None,
 ) -> dict:
     """Build `index.json` for the unified dictionary.
 
@@ -2213,6 +2244,10 @@ def build_index(
             # Readings for headwords no source spells come from these.
             " Headword readings: JMdict (EDRDG, CC BY-SA 4.0), SudachiDict and Jiten."
         )
+    if usage_credit:
+        # The usage lines are not a source's words, so they are credited apart
+        # from the sources, beside the translators' credit.
+        index["attribution"] = (index.get("attribution", "") + " " + usage_credit).strip()
     if (index_url is None) != (download_url is None):
         raise MalformedPayload("a self-updating index requires both indexUrl and downloadUrl")
     if index_url is not None and download_url is not None:
